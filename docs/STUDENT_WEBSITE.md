@@ -711,6 +711,12 @@ Owner's choice. One stylesheet, `student_web/brand.css`, loads on every page rig
   custom bands). The bands come in the dashboard's existing profile read, so there is no extra database query.
   A 4-point student without bands is asked to add them. The marker slides in only when motion is welcome.
 - Dark mode has its own ladder and brass values in `theme-dark.css`.
+- **Logo:** `accounts/static/accounts/brand/favicon.svg` is the one source. It is a squircle (`rx="8"`, emerald
+  `#059669` rim on deep forest `#064E3B`) holding a mint (`#34D399`) mortarboard with its tassel, then `UC` and a
+  terminal cursor (`UC_`). The rim keeps it visible in light and dark browser tabs. The sidebar and public pages
+  show the same file as an `<img>` beside the bold Manrope wordmark. It is not inlined, so pages keep their own
+  `<svg>` count. After editing the SVG, run `tools/build_brand_icons.py` to remake `favicon.ico` and
+  `apple-touch-icon.png`.
 
 Tests: `web_tests/test_brand.py`.
 
