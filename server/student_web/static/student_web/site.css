@@ -1,6 +1,6 @@
 /* Academic Studio UI1: light values. Dark values: theme-dark.css (contrast-tested). */
 :root {
-  --color-canvas:#F3F5F2;
+  --color-canvas:#F6F9F7;
   --color-surface:#FFFFFF;
   --color-surface-raised:#F0F4F0;
   --color-text:#14231F;
@@ -410,7 +410,7 @@ h3 {
 .badge {
   display:inline-block;
   padding:4px 10px;
-  border-radius:20px;
+  border-radius:999px;
   font-size:.75rem;
   font-weight:750;
   white-space:nowrap
