@@ -1,9 +1,16 @@
-/* Public welcome page. Design tokens and tints only, so the dark theme (theme-dark.css) applies
-   unchanged. Decoration is CSS only; the example dashboard is hidden from screen readers. */
+/* Public welcome page, in the glass style. Glass tokens come from brand.css (light) and
+   theme-dark.css (dark), so both display modes apply unchanged. The soft emerald glows behind
+   the page give the frosted cards something to blur. Decoration is CSS only; the example
+   dashboard is hidden from screen readers. */
 .landing-page {
+  --aurora-a:rgb(52 211 153 / 22%);
+  --aurora-b:rgb(5 150 105 / 14%);
+  --aurora-c:rgb(201 154 60 / 10%);
   background:var(--color-canvas);
-  background-image:radial-gradient(ellipse 60% 50% at 85% 0%,var(--tint-1),transparent 70%),
-                   radial-gradient(ellipse 45% 40% at 0% 30%,var(--tint-2),transparent 70%);
+  background-image:
+    radial-gradient(42rem 30rem at 88% -6%,var(--aurora-a),transparent 70%),
+    radial-gradient(36rem 26rem at -6% 26%,var(--aurora-b),transparent 70%),
+    radial-gradient(30rem 22rem at 70% 62%,var(--aurora-c),transparent 70%);
   background-repeat:no-repeat;
 }
 .landing-page .public-shell { max-width:var(--content-width); display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:var(--space-4); }
@@ -12,34 +19,37 @@
 .landing-page .public-brand { margin:0; }
 .landing-nav { align-items:center; gap:var(--space-3); font-size:var(--type-meta); margin:0; }
 
+/* One glass recipe for every surface on this page. */
+.landing-glass, .preview-card, .landing-card, .landing-steps li, .landing-badge {
+  background:var(--glass-1); border:1px solid var(--glass-line); border-top-color:var(--glass-top);
+  box-shadow:var(--glass-shadow); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
+}
+
 /* Hero */
 .landing-hero { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:clamp(2rem,5vw,4rem); align-items:center; padding:var(--space-10) 0 var(--space-16); }
-.landing-badge { display:inline-flex; align-items:center; gap:var(--space-2); margin:0 0 var(--space-5); padding:.35rem .9rem; border:1px solid var(--tint-1-edge); border-radius:999px; background:var(--tint-1); color:var(--tint-1-ink); font-size:var(--type-meta); font-weight:650; }
-.landing-badge span { font-size:.6rem; }
-.landing-hero h1 { font-size:clamp(2.25rem,5.2vw,3.5rem); line-height:1.08; letter-spacing:-.035em; margin:0 0 var(--space-5); }
+.landing-badge { display:inline-flex; align-items:center; gap:var(--space-2); margin:0 0 var(--space-5); padding:.4rem 1rem; border-radius:var(--radius-pill);
+  color:var(--color-active-text); font-size:var(--type-meta); font-weight:650; }
+.landing-badge span { font-size:.6rem; color:var(--color-primary); }
+.landing-hero h1 { font-size:clamp(2.25rem,5.2vw,3.6rem); line-height:1.06; letter-spacing:-.035em; margin:0 0 var(--space-5); }
 .landing-lead { font-size:1.15rem; line-height:1.6; color:var(--color-text-muted); max-width:36rem; margin:0 0 var(--space-6); }
-.landing-cta { box-shadow:0 10px 24px var(--color-shadow),0 4px 12px var(--tint-1-edge); }
+.landing-cta { box-shadow:0 10px 24px rgb(5 150 105 / 22%),0 2px 6px rgb(6 78 59 / 18%); }
 .landing-trust { display:flex; flex-wrap:wrap; gap:var(--space-2) var(--space-5); list-style:none; padding:0; margin:var(--space-6) 0 0; color:var(--color-text-muted); font-size:var(--type-meta); }
 .landing-trust li::before { content:"✓ "; color:var(--color-primary); font-weight:700; }
 
-/* Example dashboard */
-.landing-preview { position:relative; min-height:23rem; margin-bottom:3.5rem; }
-.preview-card { position:absolute; border:1px solid var(--color-border-subtle); border-radius:18px; background:var(--color-surface); box-shadow:var(--lift,0 18px 40px rgb(23 42 42 / 12%)); padding:var(--space-5); }
+/* Example dashboard: a stack of glass cards. */
+.landing-preview { position:relative; min-height:23rem; margin-bottom:3.5rem; isolation:isolate; }
+.landing-preview::before { content:""; position:absolute; inset:-12% 0 -22% 0; z-index:-1; border-radius:50%;
+  background:radial-gradient(closest-side,var(--aurora-a),transparent),radial-gradient(40% 40% at 20% 80%,var(--aurora-c),transparent); }
+.preview-card { position:absolute; border-radius:var(--radius-card); padding:var(--space-5); }
 .preview-card p { margin:0; }
-.preview-main { inset:0 8% auto 0; padding:var(--space-6); }
-.preview-label { position:absolute; top:var(--space-4); right:var(--space-4); padding:.15rem .6rem; border-radius:999px; background:var(--tint-3); color:var(--tint-3-ink); font-size:.7rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+.preview-main { inset:0 8% auto 0; padding:var(--space-6); background:var(--glass-1); }
+.preview-label { position:absolute; top:var(--space-4); right:var(--space-4); padding:.15rem .6rem; border-radius:var(--radius-pill); background:var(--tint-3); color:var(--tint-3-ink); font-size:.7rem; font-weight:700; }
 .preview-kicker { color:var(--color-text-muted); font-size:var(--type-meta); font-weight:650; }
 .preview-cgpa { font-size:3rem; font-weight:750; letter-spacing:-.04em; line-height:1.1; margin:var(--space-1) 0 var(--space-3) !important; }
 .preview-cgpa span { font-size:1.1rem; font-weight:600; color:var(--color-text-muted); letter-spacing:0; }
-.preview-band { height:.6rem; border-radius:999px; background:var(--color-surface-raised); overflow:hidden; }
-.preview-band span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--tint-1-edge),var(--color-primary)); }
-.preview-note { margin-top:var(--space-2) !important; font-size:var(--type-meta); color:var(--color-text-muted); }
-.preview-bars { display:flex; align-items:flex-end; gap:var(--space-3); height:6.5rem; margin-top:var(--space-5); padding-top:var(--space-2); border-top:1px dashed var(--color-border-subtle); }
-.preview-bars span { flex:1; border-radius:8px 8px 3px 3px; background:var(--tint-2-edge); }
-.preview-bars span:last-child { background:var(--color-primary); }
-.preview-due { right:0; bottom:-3.5rem; width:min(17rem,70%); display:grid; gap:var(--space-2); font-size:var(--type-meta); }
+.preview-due { right:0; bottom:-3.5rem; width:min(17rem,70%); display:grid; gap:var(--space-2); font-size:var(--type-meta); background:var(--glass-2); }
 .preview-due strong { color:var(--tint-2-ink); margin-right:var(--space-1); }
-.preview-quiz { left:-1.5rem; bottom:-2rem; padding:var(--space-3) var(--space-4); background:var(--tint-4); border-color:var(--tint-4-edge); color:var(--tint-4-ink); font-size:var(--type-meta); }
+.preview-quiz { left:-1.5rem; bottom:-2rem; padding:var(--space-3) var(--space-4); background:var(--glass-3); color:var(--tint-4-ink); font-size:var(--type-meta); }
 .preview-quiz .preview-kicker { color:inherit; }
 @media (prefers-reduced-motion:no-preference) {
   .preview-due { animation:landing-float 6s ease-in-out infinite; }
@@ -48,15 +58,25 @@
 @keyframes landing-float { 50% { transform:translateY(-8px); } }
 
 /* Sections */
-.landing-eyebrow { margin:0 0 var(--space-2); color:var(--color-primary); font-size:.78rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
-.landing-features h2,.landing-steps h2,.landing-final h2 { font-size:clamp(1.5rem,3vw,2rem); letter-spacing:-.02em; margin:0 0 var(--space-8); }
-.landing-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:var(--space-5); }
-.landing-card { position:relative; padding:var(--space-6); border:1px solid var(--color-border-subtle); border-radius:18px; background:var(--color-surface); box-shadow:0 1px 2px var(--color-shadow); transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease; }
-.landing-card:hover { transform:translateY(-4px); box-shadow:var(--lift,0 18px 40px rgb(23 42 42 / 10%)); }
-.landing-card h3 { font-size:1.1rem; margin:var(--space-4) 0 var(--space-3); }
+.landing-eyebrow { margin:0 0 var(--space-2); color:var(--color-primary); font-size:.85rem; font-weight:700; }
+.landing-features h2,.landing-steps h2,.landing-final h2 { font-size:clamp(1.6rem,3vw,2.2rem); letter-spacing:-.02em; margin:0 0 var(--space-8); }
+
+/* Features: a bento grid of glass cards, wide and narrow in turn. */
+.landing-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:var(--space-5); }
+.landing-card { position:relative; grid-column:span 3; padding:var(--card-pad); border-radius:var(--radius-card);
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease; }
+.landing-card:nth-child(1) { grid-column:span 4; }
+.landing-card:nth-child(2) { grid-column:span 2; }
+.landing-card:nth-child(1) ul { columns:2; column-gap:var(--space-8); }
+.landing-card:nth-child(1) li { break-inside:avoid; margin:0 0 var(--space-2); }
+.landing-card.tone-2 { background:var(--glass-2); }
+.landing-card.tone-4 { background:var(--glass-3); }
+.landing-card.tone-3 { background:var(--glass-4); }
+.landing-card:hover { transform:translateY(-4px); box-shadow:var(--glass-shadow),0 18px 40px rgb(6 78 59 / 10%); }
+.landing-card h3 { font-size:1.15rem; margin:var(--space-4) 0 var(--space-3); }
 .landing-card ul { margin:0; padding-left:var(--space-5); color:var(--color-text-muted); }
 .landing-card li + li { margin-top:var(--space-2); }
-.landing-icon { display:inline-grid; place-items:center; width:2.75rem; height:2.75rem; border-radius:12px; }
+.landing-icon { display:inline-grid; place-items:center; width:2.75rem; height:2.75rem; border-radius:12px; border:1px solid var(--glass-line); }
 .landing-icon svg { width:1.4rem; height:1.4rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .landing-card.tone-1 .landing-icon { background:var(--tint-1); color:var(--tint-1-ink); }
 .landing-card.tone-2 .landing-icon { background:var(--tint-2); color:var(--tint-2-ink); }
@@ -67,27 +87,41 @@
 .landing-card.tone-3:hover { border-color:var(--tint-3-edge); }
 .landing-card.tone-4:hover { border-color:var(--tint-4-edge); }
 
+/* How it works: three glass steps. */
 .landing-steps { padding:var(--space-16) 0 var(--space-8); }
-.landing-steps ol { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:var(--space-6); list-style:none; padding:0; margin:0; counter-reset:step; }
-.landing-steps li { counter-increment:step; padding-top:var(--space-2); color:var(--color-text-muted); }
-.landing-steps li::before { content:counter(step); display:grid; place-items:center; width:2.5rem; height:2.5rem; margin-bottom:var(--space-3); border-radius:50%; background:var(--color-primary); color:var(--color-on-primary); font-weight:750; }
+.landing-steps ol { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:var(--space-5); list-style:none; padding:0; margin:0; counter-reset:step; }
+.landing-steps li { counter-increment:step; padding:var(--card-pad); border-radius:var(--radius-card); color:var(--color-text-muted); }
+.landing-steps li::before { content:counter(step); display:grid; place-items:center; width:2.5rem; height:2.5rem; margin-bottom:var(--space-3); border-radius:50%;
+  background:var(--color-primary); color:var(--color-on-primary); font-weight:750; box-shadow:0 0 0 4px var(--color-active-bg); }
 .landing-steps li strong { display:block; color:var(--color-text); font-size:1.05rem; margin-bottom:var(--space-1); }
 
-.landing-final { margin:var(--space-8) 0 var(--space-6); padding:clamp(2rem,5vw,3.5rem); border:1px solid var(--tint-1-edge); border-radius:24px; text-align:center;
-  background:var(--tint-1); background-image:radial-gradient(ellipse at 100% 0%,var(--tint-2),transparent 60%); }
-.landing-final h2 { margin-bottom:var(--space-3); }
-.landing-final p { margin:0 0 var(--space-6); color:var(--color-text-muted); }
+/* The last call to action: deep emerald glass with a mint button. */
+.landing-final { position:relative; overflow:hidden; margin:var(--space-8) 0 var(--space-6); padding:clamp(2rem,5vw,3.5rem); border-radius:24px; text-align:center;
+  color:#ECFDF5; background:#064E3B; border:1px solid rgb(52 211 153 / 30%);
+  background-image:radial-gradient(28rem 16rem at 100% 0%,rgb(52 211 153 / 26%),transparent 70%),radial-gradient(24rem 14rem at 0% 100%,rgb(5 150 105 / 40%),transparent 70%);
+  box-shadow:inset 0 1px 0 rgb(110 231 183 / 22%),0 24px 60px rgb(6 78 59 / 28%); }
+.landing-final h2 { margin-bottom:var(--space-3); color:#FFFFFF; }
+.landing-final p { margin:0 0 var(--space-6); color:#C7F0DF; }
 .landing-final .action-row { justify-content:center; }
+.landing-final .button.landing-cta { background:#34D399; color:#053B2D; border-color:#34D399; box-shadow:0 10px 28px rgb(52 211 153 / 30%); }
+.landing-final .button.landing-cta:hover { background:#6EE7B7; border-color:#6EE7B7; color:#053B2D; }
 .landing-legal { max-width:46rem; font-size:var(--type-meta); }
 
 @media (max-width:820px) {
   .landing-hero { grid-template-columns:1fr; padding:var(--space-4) 0 var(--space-12); }
   .landing-preview { min-height:22rem; margin:0 var(--space-2) 4rem; }
   .preview-quiz { left:0; }
+  .landing-card, .landing-card:nth-child(n) { grid-column:span 6; }
+  .landing-card:nth-child(1) ul { columns:1; }
 }
 @media (max-width:640px) {
+  .landing-page .public-shell .public-brand { gap:8px; font-size:1.0625rem; }
+  .landing-page .public-brand span { white-space:nowrap; }
+  .landing-page .public-brand .brand-mark { width:2.25rem; height:2.25rem; flex-basis:2.25rem; }
+  .landing-nav { gap:var(--space-2); }
   .landing-hero .action-row .button { flex:1 1 100%; text-align:center; }
   .preview-due { width:80%; }
   .preview-quiz { display:none; }
 }
 @media (prefers-reduced-motion:reduce) { .landing-card { transition:none; } .landing-card:hover { transform:none; } }
+@media print { .landing-page { background-image:none; } .landing-glass, .preview-card, .landing-card, .landing-steps li, .landing-badge { backdrop-filter:none; box-shadow:none; } }

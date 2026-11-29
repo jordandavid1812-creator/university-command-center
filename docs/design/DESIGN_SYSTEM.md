@@ -50,6 +50,8 @@ Cards (`.panel`, `.metric`, `.ai-tool-card`) are frosted glass over a solid canv
 | `--radius-card` / `--radius-pill` | `16px` / `999px` | same | Bento cards / badges, chips and counts. |
 | `--card-pad` | `clamp(20px,2.4vw,24px)` | same | Inner padding of every card. |
 
+The public welcome page (`landing.css`) uses the same tokens. Soft emerald glows (`--aurora-a/b/c`, dimmer and more luminous in `theme-dark.css`) sit behind the page so the glass has something to blur. Features are a bento grid of glass cards and the steps are glass cards. The final call to action is a deep emerald panel (`#064E3B`, text `#ECFDF5`/`#C7F0DF`) with a mint `#34D399` button. The browser text-contrast check finds no failures there in either mode, at desktop or phone width.
+
 GPA, CGPA and credit-unit figures (metrics, dashboard numbers, table cells and definition values) use `font-variant-numeric: tabular-nums`, so digits line up in columns.
 
 Blended contrast, text on glass over the canvas (unrounded, threshold 4.5): light text 16.15, muted 5.88–6.39 across the four tints, primary 6.59, amber ink on amber glass 7.05. Dark text 16.59, muted 8.90–9.63, primary 10.14, text on `--color-surface` 16.35, control boundary on surface 5.44. The rendered dark-mode contrast of every visible text element is still checked in `tools/test_frontend_foundation_browser.py`, and card contrast in `tools/test_redesign_browser.py`.
