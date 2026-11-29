@@ -706,6 +706,12 @@ class Mistakes:
             if not deleted:
                 raise RecordNotFound()
 
+    def count(self, identity, result_id=None):
+        """How many questions are saved: all of the student's, or those from one saved quiz."""
+        with student_transaction(identity):
+            mine = self._mistakes(require_identity(identity))
+            return (mine.filter(result_id=record_id(result_id)) if result_id is not None else mine).count()
+
     def clear(self, identity):
         with student_transaction(identity):
             deleted, _ = self._mistakes(require_identity(identity)).delete()

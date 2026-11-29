@@ -1,0 +1,85 @@
+/* AI Study Hub (owner's choice), on AI pages only (components/ai_assets.html): the 2x2 tool grid with
+   icons, the usage meter as a slim emerald pill, the slim progress bars, tactile flip cards, the
+   Hard / Good / Mastered buttons and the quiz's score ring with its breakdown pills. ai.css keeps
+   the base styles (it has a size budget); this file only adds. Tokens from site.css / theme-dark.css. */
+
+/* Today's usage: a slim emerald pill bar. Amber, then rose, near the daily limit. */
+.ai-usage { border-radius:20px; padding:var(--space-3) var(--space-5); background:var(--color-surface); }
+.ai-meter { -webkit-appearance:none; appearance:none; height:8px; border:0; border-radius:999px; background:var(--color-border-subtle); overflow:hidden; }
+.ai-meter::-webkit-meter-bar { height:8px; border:0; border-radius:999px; background:var(--color-border-subtle); }
+.ai-meter::-webkit-meter-optimum-value { border-radius:999px; background:#10B981; }
+.ai-meter::-webkit-meter-suboptimum-value { border-radius:999px; background:#D9A441; }
+.ai-meter::-webkit-meter-even-less-good-value { border-radius:999px; background:#D9576C; }
+.ai-meter:-moz-meter-optimum::-moz-meter-bar { background:#10B981; }
+.ai-meter:-moz-meter-sub-optimum::-moz-meter-bar { background:#D9A441; }
+.ai-meter:-moz-meter-sub-sub-optimum::-moz-meter-bar { background:#D9576C; }
+
+/* The four tools: a 2x2 bento grid, each card with its own icon colour. */
+.ai-bento { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.ai-bento .ai-tool-card { position:relative; overflow:hidden; border-radius:22px; }
+.ai-bento .ai-tool-card h2 { font-size:1.25rem; }
+.ai-tool-mark { width:3rem; height:3rem; border-radius:14px; }
+.ai-tool-icon { display:block; width:1.5rem; height:1.5rem; background:currentColor;
+  -webkit-mask:var(--icon) center/contain no-repeat; mask:var(--icon) center/contain no-repeat; }
+.tool-quiz .ai-tool-icon { --icon:url(icons/tool-quiz.svg); }
+.tool-cards .ai-tool-icon { --icon:url(icons/tool-cards.svg); }
+.tool-summary .ai-tool-icon { --icon:url(icons/tool-summary.svg); }
+.tool-mistakes .ai-tool-icon { --icon:url(icons/tool-mistakes.svg); }
+.tool-quiz .ai-tool-mark { background:var(--tint-1); color:var(--tint-1-ink); }
+.tool-cards .ai-tool-mark { background:var(--tint-2); color:var(--tint-2-ink); }
+.tool-summary .ai-tool-mark { background:var(--tint-3); color:var(--tint-3-ink); }
+.tool-mistakes .ai-tool-mark { background:var(--tint-5); color:var(--tint-5-ink); }
+.tool-quiz:hover { border-color:var(--tint-1-edge); } .tool-cards:hover { border-color:var(--tint-2-edge); }
+.tool-summary:hover { border-color:var(--tint-3-edge); } .tool-mistakes:hover { border-color:var(--tint-5-edge); }
+.ai-bento .ai-tool-card > .button, .ai-bento .ai-tool-card > a.button { align-self:flex-start; margin-top:auto; }
+@media (max-width:700px) { .ai-bento { grid-template-columns:minmax(0, 1fr); } }
+
+/* Slim progress bars: the quiz's score bar and the flashcard deck's position. */
+.ai-score { padding:var(--space-2) var(--space-4); border-radius:999px; font-size:.875rem; }
+.ai-progress { height:6px; }
+.ai-progress > span { background:#10B981; }
+.ai-deck-progress { width:min(100%, 34rem); flex:none; background:var(--color-border-subtle); border-radius:999px; }
+
+/* Flip cards: lifted, with depth while they turn. */
+.ai-flip { perspective:1400px; }
+.ai-flip-inner { transition:transform .7s cubic-bezier(.2,.8,.2,1); }
+.ai-face { border-radius:22px; box-shadow:0 1px 0 var(--color-border-subtle), 0 18px 40px var(--color-shadow); }
+.ai-face-front { border-bottom:4px solid #10B981; }
+.ai-face-back { border-bottom:4px solid var(--tint-2-edge); }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .ai-flip:hover .ai-flip-inner { transform:rotateX(4deg) rotateY(-6deg); }
+  .ai-flip[aria-pressed="true"]:hover .ai-flip-inner { transform:rotateY(180deg); }
+}
+
+/* Rate the card: rose Hard, amber Good, emerald Mastered. */
+.ai-rates { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--space-2); width:min(100%, 34rem); }
+.ai-rate { display:grid; gap:2px; justify-items:center; min-height:56px; padding:8px 6px; border-radius:16px; border:1px solid;
+  font:inherit; cursor:pointer; transition:transform .12s ease, box-shadow .15s ease; }
+.ai-rate strong { font-size:1rem; }
+.ai-rate span { font-size:.75rem; font-weight:600; }
+.ai-rate.is-hard { background:var(--tint-5); border-color:var(--tint-5-edge); color:var(--tint-5-ink); }
+.ai-rate.is-good { background:var(--tint-3); border-color:var(--tint-3-edge); color:var(--tint-3-ink); }
+.ai-rate.is-mastered { background:var(--tint-1); border-color:var(--tint-1-edge); color:var(--tint-1-ink); }
+.ai-rate:hover { box-shadow:0 6px 16px var(--color-shadow); }
+.ai-rate:focus-visible { outline:3px solid var(--color-focus); outline-offset:2px; }
+@media (prefers-reduced-motion:no-preference) { .ai-rate:active { transform:scale(.96); } }
+
+/* Quiz finished: an emerald score ring and the breakdown pills. */
+@property --p { syntax:'<number>'; inherits:false; initial-value:0; }
+.ai-final { display:grid; justify-items:center; gap:var(--space-3); border:1px solid var(--color-border-subtle); }
+.ai-final > p { margin:0; }
+.ai-final[hidden], .ai-deck-progress[hidden] { display:none; }
+.ai-ring { position:relative; display:grid; place-items:center; width:9.5rem; aspect-ratio:1; border-radius:50%;
+  background:conic-gradient(#10B981 calc(var(--p) * 1%), var(--color-border-subtle) 0); }
+.ai-final .ai-ring strong { display:grid; place-items:center; width:calc(100% - 24px); aspect-ratio:1; border-radius:50%;
+  background:var(--color-surface-raised); color:var(--color-text); font-size:2rem; font-variant-numeric:tabular-nums; }
+@media (prefers-reduced-motion:no-preference) { .ai-ring { animation:ai-ring-fill 1s cubic-bezier(.2,.8,.2,1); }
+  @keyframes ai-ring-fill { from { --p:0; } } }
+.ai-pills { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--space-2); margin:0; padding:0; list-style:none; }
+.ai-pills li { padding:6px 14px; border-radius:999px; border:1px solid; font-weight:700; font-size:.875rem; font-variant-numeric:tabular-nums; }
+.ai-pills .is-right { background:var(--tint-1); border-color:var(--tint-1-edge); color:var(--tint-1-ink); }
+.ai-pills .is-review { background:var(--tint-3); border-color:var(--tint-3-edge); color:var(--tint-3-ink); }
+.ai-pills .is-saved { background:var(--tint-5); border-color:var(--tint-5-edge); color:var(--tint-5-ink); }
+.ai-final .button[data-share-card] { background:var(--color-primary); border-color:var(--color-primary); color:var(--color-on-primary); }
+@media print { .ai-ring { background:none; border:6px solid #10B981; } .ai-rates { display:none; } }
+@media (forced-colors:active) { .ai-ring { border:4px solid CanvasText; } .ai-meter { border:1px solid CanvasText; } }

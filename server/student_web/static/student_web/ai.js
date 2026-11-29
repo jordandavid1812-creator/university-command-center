@@ -26,7 +26,7 @@
     };
   })();
 
-  // Gentle staggered entrance. Content is visible without JavaScript and if animations are off.
+  // Staggered entrance; content is visible without it.
   const reveal = () => {
     document.querySelectorAll('[data-ai-reveal]').forEach((node, index) => {
       animate(node, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
@@ -34,7 +34,7 @@
     });
   };
 
-  // Show a waiting animation once a Send button is pressed (site.js already prevents repeats).
+  // Waiting animation once Send is pressed.
   const waitOnSend = () => {
     document.querySelectorAll('form[data-ai-send]').forEach((form) => {
       form.addEventListener('submit', () => {
@@ -103,7 +103,7 @@
     progress.appendChild(fill);
     bar.append(label, progress);
     root.prepend(bar);
-    // Optional timer (owner's choice): minutes for the whole quiz, chosen here, never saved.
+    // Optional timer (owner's choice), never saved.
     const timer = el('div', { class: 'ai-timer' });
     const choice = el('select');
     [['0', 'Off'], ['10', '10 minutes'], ['20', '20 minutes'], ['30', '30 minutes']]
@@ -119,7 +119,7 @@
     root.appendChild(final);
     let answered = 0;
     let score = 0;
-    // Mistake bank form (after the quiz): shown once finished, with the wrong ones ticked.
+    // Mistake bank form: shown when finished, wrong ones ticked.
     const save = document.querySelector('[data-ai-mistakes]');
     if (save) save.hidden = true;
     const offerSave = () => {
@@ -175,7 +175,14 @@
       stopTimer();
       final.replaceChildren();
       const number = el('strong');
-      final.append(el('p', {}, timedOut ? "Time's up" : 'Quiz complete'), number,
+      // Score ring and breakdown (owner's choice).
+      const ring = el('div', { class: 'ai-ring', role: 'img', 'aria-label': `${score} of ${questions.length} correct` });
+      ring.style.setProperty('--p', String(Math.round(score / questions.length * 100)));
+      ring.appendChild(number);
+      const pills = el('ul', { class: 'ai-pills' });
+      pills.append(el('li', { class: 'is-right' }, `Correct ${score}`), el('li', { class: 'is-review' }, `Needs Review ${questions.length - score}`));
+      if (root.dataset.saved) pills.appendChild(el('li', { class: 'is-saved' }, `Saved to Mistake Bank ${root.dataset.saved}`));
+      final.append(el('p', {}, timedOut ? "Time's up" : 'Quiz complete'), ring, pills,
         el('p', {}, score === questions.length ? 'Perfect score. Brilliant work!' :
           score >= questions.length / 2 ? 'Good effort. Review the ones you missed.' : 'Keep practising. Read the reasons and try again.'));
       const again = el('button', { class: 'button', type: 'button' }, 'Try again');
@@ -264,6 +271,7 @@
     let position = 0;
     const known = new Set();
     const review = new Set();
+    const good = new Set();
 
     const root = el('div', { class: 'ai-deck', role: 'region', 'aria-label': 'Flashcard deck' });
     const flip = el('button', { class: 'ai-flip', type: 'button', 'aria-pressed': 'false' });
@@ -273,6 +281,9 @@
     inner.append(front, back);
     flip.appendChild(inner);
     const count = el('p', { class: 'ai-deck-count', 'aria-live': 'polite' });
+    const bar = el('div', { class: 'ai-progress ai-deck-progress', role: 'progressbar', 'aria-label': 'Card', 'aria-valuemin': '1' });
+    const fill = el('span');
+    bar.appendChild(fill);
     const piles = el('p', { class: 'ai-piles' });
     const button = (text, handler) => {
       const node = el('button', { class: 'button secondary', type: 'button' }, text);
@@ -288,24 +299,26 @@
       flip.dataset.tone = String(position % 5); // a different card colour for each card
       front.textContent = card.front;
       back.textContent = card.back;
-      // Long text gets a smaller font, so the card stays a reasonable height on phones.
+      // Long text: smaller font, so cards stay short on phones.
       front.classList.toggle('ai-face-long', card.front.length > 180);
       back.classList.toggle('ai-face-long', card.back.length > 180);
       flip.setAttribute('aria-label', `Card ${position + 1}: ${card.front}. Press to flip.`);
       count.textContent = `Card ${position + 1} of ${deck.length}`;
-      piles.textContent = `Known ${known.size} · Review again ${review.size}`;
+      bar.setAttribute('aria-valuemax', String(deck.length));
+      bar.setAttribute('aria-valuenow', String(position + 1));
+      fill.style.width = `${((position + 1) / deck.length) * 100}%`;
+      piles.textContent = `Known ${known.size} · Review again ${review.size} · Good ${good.size}`;
       if (direction) animate(flip, [{ opacity: 0, transform: `translateX(${direction * 40}px)` }, { opacity: 1, transform: 'none' }], { duration: 320 });
     };
     const move = (step) => {
       position = (position + step + deck.length) % deck.length;
       show(step);
     };
-    const mark = (set, other) => {
+    const mark = (set) => {
       const card = deck[position];
+      [known, review, good].forEach((pile) => pile.delete(card.front));
       set.add(card.front);
-      other.delete(card.front);
       if (known.size === all.length) {
-        piles.textContent = `Known ${known.size} · Review again 0`;
         announce('You know every card in this deck. Well done!');
         if (!reduceMotion) confetti();
       }
@@ -322,8 +335,16 @@
       if (event.key === 'ArrowLeft') { move(-1); event.preventDefault(); }
     });
     controls.append(button('← Previous', () => move(-1)), count, button('Next →', () => move(1)));
-    marks.append(button('I know it', () => mark(known, review)), button('Review again', () => mark(review, known)),
-      button('Shuffle', () => {
+    // Hard: review pile. Mastered: known pile (owner's choice).
+    const rates = el('div', { class: 'ai-rates' });
+    [['hard', 'Hard', 'Review again', review], ['good', 'Good', 'Seen it', good], ['mastered', 'Mastered', 'I know it', known]]
+      .forEach(([tone, name, hint, set]) => {
+        const node = el('button', { class: `ai-rate is-${tone}`, type: 'button' });
+        node.append(el('strong', {}, name), el('span', {}, hint));
+        node.addEventListener('click', () => mark(set));
+        rates.appendChild(node);
+      });
+    marks.append(button('Shuffle', () => {
         for (let i = deck.length - 1; i > 0; i -= 1) {
           const j = Math.floor(Math.random() * (i + 1));
           [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -341,7 +362,7 @@
         announce(`Studying ${pile.length} cards from your review pile.`);
       }),
       button('All cards', () => { deck = all.slice(); position = 0; show(1); }));
-    root.append(flip, controls, marks, piles);
+    root.append(bar, flip, rates, controls, piles, marks);
     list.hidden = true;
     list.after(root);
     show();
@@ -351,7 +372,7 @@
   const copy = (actions) => {
     const source = document.getElementById('ai-result-text');
     if (!source) return;
-    // The Clipboard API needs a secure page (127.0.0.1 and localhost are); otherwise fall back.
+    // Clipboard API on secure pages; otherwise fall back.
     const write = async (text) => {
       if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
       const area = el('textarea', { readonly: '', 'aria-hidden': 'true' });

@@ -935,3 +935,25 @@ Owner's choice. Layout and interactivity only: no calculation, model or saved da
   is steady (no animation), so pages settle at once. The horizontal class bar above it is unchanged.
 
 Tests: `web_tests/test_grades_ui.py`, `tools/test_grades_browser.py`.
+
+## AI Study Hub layout
+
+Owner's choice. Layout and interactivity only: no AI request, prompt, limit or stored data changed.
+
+- **Tools page** (`ai_tools.html`): the daily usage meter first, as a slim pill bar (emerald, then amber and
+  rose near the daily limit). Then a 2x2 grid with an icon each (CSS masks of `icons/tool-*.svg`):
+  - Interactive Quiz, Flip Flashcards and Smart Summary, each still its own form to the confirm page;
+  - Mistake Bank Practice: a link to a practice quiz when the student has saved mistakes
+    (`services.mistakes.count`), otherwise to the Mistake bank. It never calls an AI service.
+  "Ask about this file" and the saved results follow.
+- **Flashcards** (`ai.js`): a slim progress bar above the card (card n of the deck) and a deeper 3D flip.
+  Hard (rose, "Review again"), Good (amber, "Seen it") and Mastered (emerald, "I know it") put the card in one
+  pile and move on. The review pile is the Hard pile.
+- **Quiz finish card:** an emerald score ring with the score inside, then pills for Correct, Needs Review and,
+  on a saved quiz, Saved to Mistake Bank. That last count is how many of this quiz's questions are in the bank
+  now, from the server (`data-saved`). The existing Share my score button is emphasised.
+- **Styles:** `ai_hub.css` loads with `ai.css` on AI pages only. `ai.css` keeps its 9,500-byte budget and
+  `ai.js` its 20,000-byte one.
+
+Tests: `web_tests/test_ai_hub.py`, `tools/test_ai_hub_browser.py`.
+
