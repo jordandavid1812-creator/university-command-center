@@ -920,7 +920,7 @@ Owner's choice. Layout and interactivity only: no calculation, model or saved da
 - **Course rows** (`grades.css`): Code, Title, Semester (on "All semesters" only), Credit units, a grade pill
   (emerald A/B, amber C/D, rose E/F) and actions. A course without a grade shows a dashed
   **Ungraded (Excluded)** badge, and the page says these are never counted as F. The list stays a real table
-  in a keyboard-scrollable region.
+  in a keyboard-focusable region; on phones it shows as stacked cards (see "Phones never scroll sideways").
 - **GPA Predictor:** ungraded courses come first, each with tappable grade pills (Skip, A to F, radio buttons
   in a fieldset, so arrow keys work). A sticky deep-emerald bar (`command.ts`) shows the **live simulated
   CGPA** next to the **saved CGPA**. The simulation is the saved totals plus the picked grades of ungraded
@@ -935,6 +935,25 @@ Owner's choice. Layout and interactivity only: no calculation, model or saved da
   is steady (no animation), so pages settle at once. The horizontal class bar above it is unchanged.
 
 Tests: `web_tests/test_grades_ui.py`, `tools/test_grades_browser.py`.
+
+## Phones never scroll sideways (owner's choice)
+
+From 320px to 767px wide, no page scrolls sideways (`html, body { max-width:100%; overflow-x:clip }`,
+border-box sizing everywhere, `min-width:0` on cards and grid children, text wraps anywhere).
+
+- **Tables marked `stack`** (courses, semesters, assignments, study materials, GPA working, grade scale,
+  semester performance on the overview, print and predictor pages, and the planner's suggested grades)
+  become one card per row below 768px. The row header is the card title; each value is labelled from the
+  cell's `data-label`, which must match its column header. The header row stays in the page for screen
+  readers (visually hidden), and the region keeps `tabindex="0"`. At 768px and wider they are normal tables.
+  Three cells whose markup older tests pin exactly (course title, grade-scale points, quality points) get
+  their label from CSS in `grades.css` / `standing.css` instead of a `data-label`.
+- **Class standing ladder** (`standing.css`): on phones each band is one row of the vertical track with its
+  name on top and "from / below" under it, so Pass, Third, 2:2, 2:1 and First never get cut off.
+- **Semester pill tabs** wrap onto more rows instead of scrolling.
+- **Exception:** the Semester performance table on the dashboard still scrolls inside its own region on
+  phones, because older dashboard tests check that keyboard scrolling. Changing it needs the owner's approval.
+- `tools/test_mobile_no_scroll_browser.py` checks 320, 360, 390 and 767px.
 
 ## AI Study Hub layout
 
