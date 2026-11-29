@@ -91,3 +91,4 @@ details.predict-group summary{min-height:44px;display:flex;align-items:center;fo
 @media (forced-colors:active){.live-bar{border:2px solid CanvasText}.grade-choice input:checked+span{border:3px solid Highlight}}
 .course-table tr.is-ungraded{--row-edge:dashed}
 @media (max-width:767.98px){.main-content .table-scroll .course-table td.course-title{display:flow-root;padding-left:8.5rem}.course-table td.course-title::before{content:"Title";float:left;width:8rem;margin-left:-8.5rem;color:var(--color-text-muted);font-size:.75rem;font-weight:650}}
+@media (max-width:767.98px){.stack .grade-pill{white-space:normal;max-width:100%;text-align:center}}
