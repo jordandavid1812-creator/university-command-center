@@ -949,7 +949,7 @@ From 320px to 767px wide, no page scrolls sideways (`html, body { max-width:100%
 border-box sizing everywhere, `min-width:0` on cards and grid children, text wraps anywhere).
 
 - **Tables marked `stack`** (courses, semesters, assignments, study materials, GPA working, grade scale,
-  semester performance on the overview, print and predictor pages, and the planner's suggested grades)
+  semester performance everywhere including the dashboard, and the planner's suggested grades)
   become one card per row below 768px. The row header is the card title; each value is labelled from the
   cell's `data-label`, which must match its column header. The header row stays in the page for screen
   readers (visually hidden), and the region keeps `tabindex="0"`. At 768px and wider they are normal tables.
@@ -958,8 +958,10 @@ border-box sizing everywhere, `min-width:0` on cards and grid children, text wra
 - **Class standing ladder** (`standing.css`): on phones each band is one row of the vertical track with its
   name on top and "from / below" under it, so Pass, Third, 2:2, 2:1 and First never get cut off.
 - **Semester pill tabs** wrap onto more rows instead of scrolling.
-- **Exception:** the Semester performance table on the dashboard still scrolls inside its own region on
-  phones, because older dashboard tests check that keyboard scrolling. Changing it needs the owner's approval.
+- **No exceptions** (owner's choice): the dashboard's Semester performance table is cards on phones too, the
+  "scroll the table" hints are gone, and grade pills wrap. Two old dashboard tests were updated with the owner's
+  approval: the keyboard-scroll probe now uses a test-only wide table, and the no-JavaScript check asserts the
+  table fits instead of scrolling.
 - `tools/test_mobile_no_scroll_browser.py` checks 320, 360, 390 and 767px.
 
 ## AI Study Hub layout
