@@ -3,6 +3,8 @@
 The choice is a browser cookie only (like the Display setting). It never changes what is sent,
 never sends anything, never counts towards the daily limit, and the full notes stay one click away.
 """
+from html.parser import HTMLParser
+
 from tests.test_ai_providers import FakeConnection
 from .test_ai_pages import AiCase
 
@@ -79,25 +81,75 @@ class AiNotesTests(AiCase):
         self.assertContains(self.confirm(), FULL)
 
 
+class _PageWithoutHiddenValues(HTMLParser):
+    """The whole page (tags, every attribute, text, comments) except the value of hidden inputs.
+
+    Hidden inputs carry random signed tokens and CSRF values that students never see; by chance
+    they can spell a name (CI once saw "...FswxAI-pdU4"). Everything else is still searched.
+    """
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        hidden = tag == 'input' and any(k == 'type' and (v or '').lower() == 'hidden' for k, v in attrs)
+        self.parts.append(tag)
+        self.parts.extend(f'{k}={v or ""}' for k, v in attrs if not (hidden and k == 'value'))
+
+    handle_startendtag = handle_starttag
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+    handle_comment = handle_data
+
+
+def page_without_hidden_values(response):
+    reader = _PageWithoutHiddenValues()
+    reader.feed(response.content.decode())
+    reader.close()
+    return '\n'.join(reader.parts)
+
+
 class NoAiNamesTests(AiCase):
     NAMES = ('Gemini', 'gemini', 'Grok', 'grok', 'Google', 'xAI')
 
+    def assertNamesNowhere(self, response):
+        self.assertEqual(response.status_code, 200)
+        page = page_without_hidden_values(response)
+        for name in self.NAMES:
+            self.assertFalse(name in page, f'{name!r} appears on {response.request["PATH_INFO"]}')
+
     def test_pages_never_name_the_ai_company_or_model(self):
         page = self.confirm()
-        for name in self.NAMES:
-            self.assertNotContains(page, name)
+        self.assertNamesNowhere(page)
         self.assertContains(page, 'name="provider" value="main"')
         self.assertContains(page, 'name="provider" value="backup"')
         self.assertContains(page, 'an outside AI service')
         short = self.client_a.post(self.url('ai-confirm'), {'tool': 'summary', 'question': '', 'notes': 'hide'})
-        for name in self.NAMES:
-            self.assertNotContains(short, name)
+        self.assertNamesNowhere(short)
         # The request status page (after a failed send) shows only the tool name.
         self.replies['gemini'] = {}  # an unusable answer, so the request ends as failed
         status = self.client_a.get(self.send(self.token(), provider='main')['Location'])
         self.assertContains(status, '<p class="eyebrow">Summary</p>', html=False)
-        for name in self.NAMES:
-            self.assertNotContains(status, name)
+        self.assertNamesNowhere(status)
+
+    def test_the_name_check_ignores_only_hidden_input_values(self):
+        def names_found(html):
+            class Page:
+                content = html.encode()
+            page = page_without_hidden_values(Page)
+            return [name for name in self.NAMES if name in page]
+        # A random token that happens to spell a name is not shown to students.
+        self.assertEqual(names_found('<input type="hidden" name="token" value="FswxAI-pdU4">'), [])
+        self.assertEqual(names_found('<input type="HIDDEN" name="csrfmiddlewaretoken" value="aGrokz">'), [])
+        # Names anywhere a student can see or hear them are still caught.
+        self.assertEqual(names_found('<p>Sent to Gemini</p>'), ['Gemini'])
+        self.assertEqual(names_found('<button>Ask &#71;oogle</button>'), ['Google'])
+        self.assertEqual(names_found('<a aria-label="Grok">?</a>'), ['Grok'])
+        self.assertEqual(names_found('<img alt="xAI logo">'), ['xAI'])
+        self.assertEqual(names_found('<input type="text" value="gemini">'), ['gemini'])
+        self.assertEqual(names_found('<input type="hidden" name="gemini" value="x">'), ['gemini'])
 
     def test_main_and_backup_reach_the_right_service(self):
         self.send(self.token(), provider='main')
