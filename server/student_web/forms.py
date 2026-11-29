@@ -114,6 +114,21 @@ class ClassSessionForm(StrictForm):
         return values
 
 
+class TimetableViewForm(StrictForm):
+    """The timetable's view and day, from links (GET). Anything else is refused."""
+    view = forms.ChoiceField(required=False, choices=[('', ''), ('day', 'Day view'), ('week', 'Week grid')])
+    day = forms.TypedChoiceField(required=False, coerce=int, empty_value=None, choices=[('', '')] + [(str(n), name) for n, name in WEEKDAYS])
+
+
+class StudySessionPrefill(forms.Form):
+    """Values a free study window passes to "Add class" (GET): day, times and the study-block type.
+    Only used to fill the form in; invalid values are simply ignored."""
+    weekday = forms.TypedChoiceField(coerce=int, choices=[(str(n), name) for n, name in WEEKDAYS])
+    start_time = forms.TimeField(input_formats=['%H:%M'])
+    end_time = forms.TimeField(input_formats=['%H:%M'])
+    kind = forms.ChoiceField(choices=CLASS_KINDS)
+
+
 class StudyPlanForm(StrictForm):
     """A new study plan: a course's exam date, revision days and the topics, one per line."""
     course_id = forms.TypedChoiceField(coerce=uuid.UUID, label='Course', help_text='Only your courses are available.')

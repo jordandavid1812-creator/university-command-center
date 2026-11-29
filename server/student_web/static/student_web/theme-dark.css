@@ -66,3 +66,5 @@
   --cc-ink:#ECFDF5; --cc-muted:#A9BDB4; --cc-link:#86E3B7; --cc-rail:#22382E; --cc-fill:#86E3B7;
   --cc-amber:#E8B75C; --cc-amber-soft:#3A2F18; --cc-amber-ink:#F2C979; --cc-focus:#86E3B7; }
 body:has(.command-centre) { --canvas:#0A1410; --color-canvas:#0A1410; }
+/* Timetable study blocks in the dark (timetable.css). */
+:root { --tt-teal:#11302D; --tt-teal-edge:#2E7770; --tt-teal-ink:#9FE7DF; }

@@ -200,6 +200,7 @@ jobs:
       - run: python tools/test_share_cards_browser.py -v
       - run: python tools/test_command_centre_browser.py -v
       - run: python tools/test_cgpa_scale_browser.py -v
+      - run: python tools/test_timetable_day_browser.py -v
       - run: python tools/test_grades_browser.py -v
 
   server-package:

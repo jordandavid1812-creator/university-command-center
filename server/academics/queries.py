@@ -205,6 +205,19 @@ def timetable(identity):
         return _classes(identity.student_id)
 
 
+WEEK_TOPIC_LIMIT = 200
+
+
+def timetable_week(identity, monday):
+    """The weekly classes and the study-plan topics planned for this Monday-to-Sunday week, in one
+    verified transaction (the timetable's day view)."""
+    with student_transaction(identity):
+        owner = identity.student_id
+        topics = list(_records(StudyTopic, owner).filter(planned_date__gte=monday, planned_date__lte=monday + timedelta(days=6))
+                      .select_related('plan__course').order_by('planned_date', 'plan__exam_date', 'position', 'id')[:WEEK_TOPIC_LIMIT])
+        return _classes(owner), topics
+
+
 def assignment_metrics(identity, today):
     with student_transaction(identity):
         return _assignment_metrics(identity.student_id, today)
