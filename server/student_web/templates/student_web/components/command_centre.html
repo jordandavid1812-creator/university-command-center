@@ -75,7 +75,7 @@
         <div class="cc-xp-bar" role="progressbar" aria-label="Progress to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ c.level.percent }}"><span style="width:{{ c.level.percent }}%"></span></div>
         <p class="cc-next" data-cc-next>{% if c.level.next_name %}{{ c.level.to_next }} XP to {{ c.level.next_name }}{% else %}Top level reached{% endif %}</p>
       </div>
-      <p class="cc-streak{% if streak.current %} is-on{% endif %}"><span aria-hidden="true">{% if streak.current %}🔥{% else %}✨{% endif %}</span> {% if streak.current %}{{ streak.current }}-day streak{% else %}No streak yet{% endif %}</p>
+      <p class="cc-streak{% if streak.current %} is-on{% endif %}">{% if streak.current %}<i class="streak-fire tier-{{ streak.tier }}" aria-hidden="true"></i>{% else %}<span aria-hidden="true">✨</span>{% endif %} {% if streak.current %}{{ streak.current }}-day streak{% else %}No streak yet{% endif %}</p>
     </article>
   </div>
   {# Body: the GPA trend (8 of 12 columns) beside what is due and study activity (4 of 12). #}

@@ -210,5 +210,36 @@ class CgpaScaleBrowserTests(unittest.TestCase):
                     self.assertTrue(page.evaluate("document.fonts.check('600 16px Fraunces')"))
 
 
+    def test_the_streak_flame_flickers_grows_with_the_tier_and_rests_for_reduced_motion(self):
+        html = page_html().replace('No streak yet', '23-day streak').replace(
+            '<span aria-hidden="true">✨</span>', '<i class="streak-fire tier-3" aria-hidden="true"></i>')
+        for motion in ('no-preference', 'reduce'):
+            with self.subTest(motion=motion):
+                context = self.browser.new_context(viewport={'width': 1280, 'height': 900}, reduced_motion=motion)
+                self.addCleanup(context.close)
+                context.route('http://localhost/**', lambda route: self.serve(route, html))
+                page = context.new_page()
+                page.goto('http://localhost/')
+                page.wait_for_load_state('networkidle')
+                fire = page.locator('.cc-streak .streak-fire')
+                name = fire.evaluate("e => getComputedStyle(e, '::before').animationName")
+                self.assertEqual(name, 'fire-flicker' if motion == 'no-preference' else 'none')
+                self.assertEqual(fire.evaluate("e => getComputedStyle(e, '::before').backgroundColor"), 'rgb(239, 68, 68)')  # red at 20-29 days
+                self.assertGreater(fire.bounding_box()['width'], 20)  # 1.55em of 16px: bigger than the first tier
+                if motion == 'no-preference':
+                    first = fire.evaluate("e => getComputedStyle(e, '::before').transform")
+                    page.wait_for_timeout(300)
+                    self.assertNotEqual(first, fire.evaluate("e => getComputedStyle(e, '::before').transform"))
+
+    def serve(self, route, html):
+        path = route.request.url.split('localhost', 1)[1].split('?')[0]
+        match = re.fullmatch(r'/static/(student_web|accounts)/([a-z_-]+(?:/[a-z0-9_-]+)?\.(?:css|js|woff2|svg))', path)
+        if match:
+            file = redesign.STATIC_DIRS[match.group(1)] / match.group(2)
+            kind = {**TYPES, '.svg': 'image/svg+xml'}[file.suffix]
+            return route.fulfill(status=200 if file.is_file() else 404, content_type=kind, body=file.read_bytes() if file.is_file() else b'')
+        return route.fulfill(status=200, content_type='text/html', body=html)
+
+
 if __name__ == '__main__':
     unittest.main()

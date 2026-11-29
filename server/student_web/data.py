@@ -22,6 +22,9 @@ def snapshot(identity, today=None):
             'has_materials': bool(started.get('materials'))}
 
 
+STREAK_TIERS = 5
+
+
 def study_streak(days, today):
     """The study streak from the Lagos calendar days with study activity (last 60 days). The streak
     counts back from today, or from yesterday while today is still open ("keep it going"). Also the
@@ -41,7 +44,10 @@ def study_streak(days, today):
     # The last four weeks for the dashboard heatmap: 28 days, oldest first, in rows of seven.
     month = [{'date': today - timedelta(days=offset), 'active': today - timedelta(days=offset) in days,
               'today': offset == 0} for offset in range(27, -1, -1)]
+    # The flame grows hotter every 10 days of the current streak (owner's choice): tier 1 for days 1-9,
+    # 2 for 10-19, 3 for 20-29, 4 for 30-39 and 5 from 40 days. 0 when there is no streak.
     return {'current': current, 'best': best, 'today_done': today in days, 'week': week,
+            'tier': min(STREAK_TIERS, current // 10 + 1) if current else 0,
             'active_week': sum(day['active'] for day in week), 'any': bool(days),
             'month': [month[row:row + 7] for row in range(0, 28, 7)], 'active_month': sum(day['active'] for day in month)}
 

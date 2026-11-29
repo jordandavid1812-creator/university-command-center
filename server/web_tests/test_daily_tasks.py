@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from academics import services
 from academics.models import MAX_DAILY_TASKS
-from student_web.data import class_dial
+from student_web.data import class_dial, study_streak
 from .base import WebsiteCase
 
 STATIC = Path(__file__).resolve().parents[1] / 'student_web/static/student_web'
@@ -200,3 +200,27 @@ class ClassScaleTests(WebsiteCase):
         self.assertFalse([line for line in css.splitlines() if '@font-face' in line and '//' in line])  # no web fonts from elsewhere
         self.assertNotIn('fonts-cc', (STATIC / 'brand.css').read_text() + (STATIC / 'site.css').read_text())
         self.assertNotIn('gradient(', css.split('/* ---------- Dashboard cards')[0])  # flat surfaces (owner's choice)
+
+
+class StreakFlameTests(WebsiteCase):
+    def test_the_flame_gets_hotter_every_ten_days(self):
+        today = timezone.localdate()
+        tier = lambda length: study_streak({today - timedelta(days=n) for n in range(length)}, today)['tier']
+        self.assertEqual([tier(n) for n in (0, 1, 9, 10, 19, 20, 30, 39, 40, 59)], [0, 1, 1, 2, 2, 3, 4, 4, 5, 5])
+
+    def test_both_streak_places_draw_the_flame_and_say_the_streak_in_words(self):
+        self.seed()
+        self.client_a.post(reverse('student_web:daily-task-add'), {'title': 'Synthetic'})
+        with services.student_transaction(self.identity_a):
+            task_id = services.daily_tasks._tasks(self.identity_a.student_id).get().pk
+        self.client_a.post(reverse('student_web:daily-task-toggle', args=[task_id]), {'done': '1'})
+        html = self.client_a.get(reverse('student_web:dashboard')).content.decode()
+        self.assertEqual(html.count('<i class="streak-fire tier-1" aria-hidden="true"></i>'), 2)
+        self.assertIn('1-day streak', html)
+        self.assertIn('1-day study streak', html)
+        self.assertNotIn('🔥', html)
+        css = (STATIC / 'command.css').read_text()
+        for n in range(2, 6):
+            self.assertIn(f'.streak-fire.tier-{n}{{', css)
+        self.assertIn('url(icons/flame.svg)', css)
+        self.assertTrue((STATIC / 'icons/flame.svg').is_file())

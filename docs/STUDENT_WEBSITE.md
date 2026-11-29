@@ -875,5 +875,10 @@ columns) beside Today's mission and the rank (4 of 12). Flat surfaces only; colo
   the study day's +10 XP and keeps the streak; nothing else is added for a task. Each task's badge shows +10 XP
   only while that is still true.
 - Self-hosted fonts load with `command.css` on the dashboard (and quick start) only.
+- **Streak flame** (owner's choice): the study-streak card and the rank's streak pill draw a flame
+  (`icons/flame.svg` as a CSS mask, with a lighter core) instead of the 🔥 emoji. It flickers, and every 10 days
+  of the current streak (`study_streak()['tier']`, 1 to 5) it grows bigger, flickers faster and stronger, glows
+  more and changes colour: amber (1-9 days), orange (10-19), red (20-29), magenta (30-39), blue (40+). It is
+  decoration (`aria-hidden`); the streak is always written out. With reduced motion it stays still.
 
 Tests: `web_tests/test_daily_tasks.py`, `security_tests/test_daily_task_rls.py`, `tools/test_cgpa_scale_browser.py`.

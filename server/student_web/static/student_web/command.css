@@ -314,3 +314,35 @@
 }
 @media print{.dashboard{display:block}.dashboard-quick-actions{backdrop-filter:none;box-shadow:none}}
 @media (forced-colors:active){.dashboard-quick-actions{backdrop-filter:none}}
+
+/* Study streak flame (owner's choice): drawn from icons/flame.svg (a CSS mask, so no <svg> on the
+   page), with a lighter core. It flickers, and every 10 days of the streak it grows bigger, burns
+   faster and changes colour: amber (1-9 days), orange (10-19), red (20-29), magenta (30-39), blue
+   (40+, the hottest). Decoration only (aria-hidden); the streak is always said in words. */
+.streak-fire{--fire:#F59E0B;--core:#FDE68A;--size:1.15em;--speed:1.7s;--amp:1;--glow:0px;
+  position:relative;display:inline-block;flex:none;width:var(--size);height:var(--size);vertical-align:-.2em;
+  filter:drop-shadow(0 0 var(--glow) var(--fire))}
+.streak-fire::before,.streak-fire::after{content:"";position:absolute;inset:0;-webkit-mask:url(icons/flame.svg) center bottom/contain no-repeat;
+  mask:url(icons/flame.svg) center bottom/contain no-repeat;transform-origin:50% 92%}
+.streak-fire::before{background:var(--fire)}
+.streak-fire::after{inset:38% 26% 2%;background:var(--core)}
+.streak-fire.tier-2{--fire:#F97316;--core:#FED7AA;--size:1.35em;--speed:1.35s;--amp:1.4;--glow:3px}
+.streak-fire.tier-3{--fire:#EF4444;--core:#FDBA74;--size:1.55em;--speed:1.05s;--amp:1.8;--glow:5px}
+.streak-fire.tier-4{--fire:#D946EF;--core:#FBCFE8;--size:1.75em;--speed:.85s;--amp:2.2;--glow:7px}
+.streak-fire.tier-5{--fire:#3B82F6;--core:#E0F2FE;--size:1.95em;--speed:.7s;--amp:2.6;--glow:9px}
+.cc-streak.is-on .streak-fire{font-size:1rem}
+.study-streak .streak-fire{font-size:2rem}
+@media (prefers-reduced-motion:no-preference){
+  .streak-fire::before{animation:fire-flicker var(--speed) ease-in-out infinite}
+  .streak-fire::after{animation:fire-core calc(var(--speed) * .8) ease-in-out infinite}
+}
+@keyframes fire-flicker{
+  0%,100%{transform:scale(1) rotate(calc(-2deg * var(--amp)))}
+  25%{transform:scale(calc(1 + .04 * var(--amp)),calc(1 - .03 * var(--amp))) rotate(calc(2deg * var(--amp)))}
+  50%{transform:scale(calc(1 - .02 * var(--amp)),calc(1 + .05 * var(--amp))) rotate(calc(-1deg * var(--amp)))}
+  75%{transform:scale(calc(1 + .03 * var(--amp)),calc(1 - .02 * var(--amp))) rotate(calc(3deg * var(--amp)))}}
+@keyframes fire-core{
+  0%,100%{transform:scale(1) translateY(0)}
+  40%{transform:scale(calc(1 - .06 * var(--amp)),calc(1 + .08 * var(--amp))) translateY(calc(-3% * var(--amp)))}
+  70%{transform:scale(calc(1 + .05 * var(--amp)),calc(1 - .04 * var(--amp)))}}
+@media (forced-colors:active){.streak-fire::before{background:CanvasText}.streak-fire::after{background:Canvas}}
