@@ -50,6 +50,9 @@ def document(records, account, exported_at):
         # Mistake bank: which saved quiz (ai_results id) and which question (1 = first) was saved.
         "quiz_mistakes": [{"id": str(m.pk), "ai_result_id": str(m.result_id), "question_number": m.question_index + 1,
                            "created_at": _when(m.created_at)} for m in records.get("mistakes", [])],
+        # Your own daily tasks from the Command Centre (the last 7 days are kept).
+        "daily_tasks": [{"id": str(t.pk), "day": t.day.isoformat(), "title": t.title, "done": t.done,
+                         "created_at": _when(t.created_at)} for t in records.get("daily_tasks", [])],
         "ai_requests": [{"id": str(r.pk), "tool": r.tool,  # no AI company or model names (owner decision)
                          "status": r.status, "error_category": r.error_category,
                          "characters_sent": r.characters_sent, "truncated": r.truncated,

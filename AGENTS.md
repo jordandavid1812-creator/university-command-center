@@ -217,3 +217,6 @@ browser-only and is never saved. Without options the original quiz prompt is unc
 Mistake bank: academics_quizmistake holds only (saved quiz, question number) pointers with forced RLS,
 a same-owner FK to academics_studyairesult and no runtime UPDATE; at most 500 per student. Practice
 quizzes are built from the student's own saved quizzes and never call an AI provider.
+Daily tasks (owner's choice): academics_dailytask keeps forced RLS, runtime UPDATE only on done/updated_at,
+10 a day, deleted after 7 days on the next add; a ticked task counts only as a study day. The CGPA scale,
+planner and what-if panels on the Command Centre read the page's numbers and save nothing.
