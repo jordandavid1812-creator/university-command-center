@@ -77,7 +77,7 @@ Preserve Decimal credits and semester UUID grouping; never merge semesters by la
 No calculation formulas were changed. Do not convert database credits through float.
 Do not truncate analyses into misleading partial GPAs or persist hypothetical grades.
 Keep the 255 historical tests unchanged and run web_tests on real PostgreSQL.
-Keep mobile table regions keyboard-scrollable and all forms functional without JavaScript.
+Keep table regions keyboard-focusable (phones show .stack tables as cards, no sideways scroll) and all forms functional without JavaScript.
 Do not deploy, import JSON, add account deletion/email changes or start 4B without a new task.
 
 Milestone 4B: preserve bounded literal search and its owner/semester/status filters.

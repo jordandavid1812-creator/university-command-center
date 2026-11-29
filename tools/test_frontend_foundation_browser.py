@@ -427,9 +427,9 @@ class FoundationBrowserTests(unittest.TestCase):
                         self.assertTrue(region.evaluate('(e)=>e===document.activeElement'))
                         self.assertEqual(page.get_by_role('link', name='Edit SYN-101').count(), 1)
                         if width == 320:
-                            self.assertGreater(region.evaluate('(e)=>e.scrollWidth'), region.evaluate('(e)=>e.clientWidth'))
-                            page.keyboard.press('ArrowRight')
-                            page.wait_for_function('document.querySelector(".table-scroll").scrollLeft > 0')
+                            # Owner's choice (mobile no-scroll): phones show each course as a stacked card,
+                            # so the region no longer scrolls sideways; it stays focusable.
+                            self.assertLessEqual(region.evaluate('(e)=>e.scrollWidth'), region.evaluate('(e)=>e.clientWidth'))
                     else:
                         summary = page.locator('#error-summary')
                         self.assertTrue(summary.evaluate('(e)=>e===document.activeElement'))

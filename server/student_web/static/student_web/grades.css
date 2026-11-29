@@ -2,10 +2,11 @@
    grade pills, an "Ungraded (Excluded)" badge, tappable grade pills and the sticky live CGPA bar.
    Colours come from the shared tokens (light in enhance.css, dark in theme-dark.css). */
 
-/* Semester tabs: one segmented row of pills that scrolls sideways when there are many semesters. */
-.semester-tabs{margin:0 0 var(--space-4);overflow-x:auto;scrollbar-width:thin}
-.semester-tabs ul{display:inline-flex;gap:4px;margin:0;padding:4px;list-style:none;border-radius:var(--radius-pill);
+/* Semester tabs: segmented pills that wrap onto more rows (never scroll sideways) when there are many semesters. */
+.semester-tabs{margin:0 0 var(--space-4);max-width:100%}
+.semester-tabs ul{display:inline-flex;flex-wrap:wrap;max-width:100%;gap:4px;margin:0;padding:4px;list-style:none;border-radius:var(--radius-pill);
   background:var(--color-surface-raised);border:1px solid var(--color-border-subtle)}
+@media (max-width:767.98px){.semester-tabs ul{border-radius:22px}.semester-tabs li{max-width:100%}.main-content nav.semester-tabs li a{white-space:normal;overflow-wrap:anywhere}}
 .main-content .semester-tabs li a{display:inline-flex;align-items:center;min-height:40px;margin:0;padding:8px 16px;border:1px solid transparent;
   border-radius:var(--radius-pill);background:transparent;color:var(--color-text-muted);font-weight:650;white-space:nowrap;transform:none;box-shadow:none}
 .main-content .semester-tabs li a:hover{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-subtle);transform:none;box-shadow:none}
@@ -88,3 +89,5 @@ details.predict-group summary{min-height:44px;display:flex;align-items:center;fo
 @media (max-width:1023px){.live-bar{bottom:calc(84px + env(safe-area-inset-bottom))}}
 @media print{.live-bar,.semester-tabs{display:none}}
 @media (forced-colors:active){.live-bar{border:2px solid CanvasText}.grade-choice input:checked+span{border:3px solid Highlight}}
+.course-table tr.is-ungraded{--row-edge:dashed}
+@media (max-width:767.98px){.main-content .table-scroll .course-table td.course-title{display:flow-root;padding-left:8.5rem}.course-table td.course-title::before{content:"Title";float:left;width:8rem;margin-left:-8.5rem;color:var(--color-text-muted);font-size:.75rem;font-weight:650}}
