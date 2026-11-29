@@ -768,18 +768,54 @@ because some historical browser fixtures inline only that sheet.
 Tests: `web_tests/test_nav_shell.py`. Every historical shell, dashboard, account-page and redesign browser test
 passes unchanged.
 
-## Dashboard in the glass style
+## Command Centre bento (dashboard)
+
+Owner's choice. `components/command_centre.html` is a 12-column bento, styled in `command.css` (dashboard only).
+It is still the `[data-cc]` root, so `command.js` finds the "what if" picker and the celebration data inside it.
+
+- **Top row: three equal cards (4 + 4 + 4 columns).**
+  - Current CGPA: the emerald card, with a scale badge such as "5.0 Scale", plus graded units and courses. New
+    students see the Quick Start invitation here instead.
+  - Class standing: the class as a badge, the ladder, and the CGPA points needed for the next class, plus
+    "What if?". Units needed are not shown: they depend on the credits a student still has to take, which the
+    site does not guess.
+  - Rank: the level, an XP bar, and a streak badge.
+- **Body: 8 + 4 columns** (one column below 900px).
+  - Left: the semester GPA trend, which is the GPA page's chart (`charts.semester_chart`) in emerald and brass,
+    followed by a 4-week × 7-day study heatmap. The heatmap comes from the study days the streak already reads
+    (`study_streak()['month']`, oldest first, today outlined), and every day is also given in words for screen
+    readers.
+  - Right: Today's mission, with square checkboxes and the XP each step can still earn today (+10 for the day's
+    first study activity, +15 per finished assignment), then "Due this week".
+- **"Due this week" card:** the next 7 days of pending work from the week already read, at most 5 rows. Each row
+  has an urgency pill: Today (amber), Tomorrow and In 2 days (blue), or later (neutral). An overdue count links to
+  the overdue list.
+- **No new queries or stored data.** The zero-query render test still passes. Everything works without
+  JavaScript.
+- **Detail panels below are unchanged.** Actual CGPA, Upcoming deadlines, the weekly strip, the semester picker
+  and the performance table keep their order, so every historical dashboard test passes as before.
+- **Dark mode:** `--color-brass-soft` now has a dark value (`#3A2F18`; brass text on it 8.35:1).
+
+Tests: `web_tests/test_bento.py`.
+
+## Dashboard surfaces
 
 Owner's choice. The rules live at the end of `command.css`, which loads only on the dashboard and has no size
 budget (`dashboard.css` is held at the site.css + dashboard.css 30,000-byte cap, so it is unchanged).
 
-- Soft emerald glows sit behind the dashboard on `.dashboard::before`. They are not a page background, because
-  the contrast checks blend real colours and refuse gradients behind text. Dark values are in `theme-dark.css`.
-- The welcome header uses the shared glass (`--glass-1`). The blur is still inside the original
-  `@supports(backdrop-filter:blur(1px))` block, so browsers without it get the solid white fallback the
-  dashboard test expects.
-- The Command Centre gets an emerald glass rim and a solid `#0B2F27` base under its gradient, so the text never
-  sits on white if the gradient is not drawn. Its side panel is frosted.
+- **Flat surfaces (owner's choice, replaces the earlier glow and glass hero).** There is no gradient anywhere on
+  the dashboard: no glow behind it, a solid forest CGPA card (`#0B2F27`, 1px `#2C3E35` line) and a solid
+  celebration card.
+- **Welcome hero:** a flat `--color-surface` card with a 1px `--hero-line` border, 16px radius and 24px/32px
+  padding. The blur is switched off inside the original `@supports` block, so the white fallback the dashboard
+  test checks still holds.
+  - The eyebrow is uppercase with wide tracking in mint. The serif greeting is 30px/36px, weight 400. The
+    subtitle has relaxed line height and a 28rem maximum width.
+  - Buttons are compact (40px, 14px medium) and never wrap: "+" then "Add assignment" (mint `#86E3B7`, dark
+    text), and "View GPA overview" then "→" (transparent, 1px mint line). The glyphs are `aria-hidden`, so the
+    accessible names do not change. On very narrow phones the buttons stack and the text shrinks slightly.
+- **Top bar:** a flat surface with a 1px line, and the username is a compact pill with a 1px border. Dark values
+  (`--hero-line`, `--hero-cta-line`, `--chip-line`) are in `theme-dark.css`.
 - The CGPA card shows frosted stat tiles, and quick actions sit in a glass tray.
 - **Bento layout from 1200px wide:** "Today's classes" sits beside "Today's study", and "AI study tools" beside
   "Selected semester"; everything else keeps the full width. Narrower screens keep one column. Nothing scrolls

@@ -95,6 +95,8 @@ def dashboard(request, identity):
     bands, custom = _bands_of(profile)
     workspace['standing'] = class_standing_view(workspace['summary']['gpa'], bands, custom, workspace['policy'])
     workspace['command'] = data.command_centre(workspace, today)
+    # The Command Centre's trend card: the same chart as the GPA page, from the summary already read.
+    workspace['trend_chart'] = charts.semester_chart(workspace['summary'], workspace['policy'].maximum)
     names = dict(forms.AI_TOOL_CHOICES)
     for item in workspace['ai_panel']['recent']:
         item['tool_name'] = names.get(item['tool'], item['tool'])
