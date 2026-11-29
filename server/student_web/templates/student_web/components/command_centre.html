@@ -1,64 +1,92 @@
-{% load l10n %}{% with c=command %}<section class="command-centre" aria-labelledby="cc-title" data-cc data-cc-level="{{ c.level.number }}" data-cc-streak="{{ streak.current|default:0 }}" data-cc-done="{{ c.done }}" data-cc-total="{{ c.total }}" data-cc-today="{{ today|date:'Y-m-d' }}">
+{% load l10n %}{% with c=command %}<section class="command-centre" aria-labelledby="cc-title" data-cc data-cc-level="{{ c.level.number }}" data-cc-streak="{{ streak.current|default:0 }}" data-cc-done="{{ c.done }}" data-cc-total="{{ c.total }}" data-cc-today="{{ today|date:'Y-m-d' }}" data-cc-xp="{{ c.level.xp }}" data-cc-xp-low="{{ c.xp_low }}" data-cc-xp-next="{{ c.xp_next|default_if_none:'' }}" data-cc-studied="{% if c.studied_today %}1{% else %}0{% endif %}">
   <h2 id="cc-title" class="sr-only">Your command centre</h2>
-  {# Top row: three key numbers. #}
+  {# Top: the CGPA and its class scale (8 of 12 columns) beside Today's mission and rank (4 of 12). #}
   <div class="cc-kpis">
-    <article class="cc-card cc-kpi cc-kpi-cgpa">
+    <article class="cc-card cc-kpi cc-kpi-cgpa" aria-labelledby="cc-cgpa-label">
       {% if summary.gpa != None %}
-      <p class="cc-label">Current CGPA <span class="cc-scale">{{ scale.max|default:'5.00'|floatformat:1 }} Scale</span></p>
+      <p class="cc-label" id="cc-cgpa-label">Current CGPA <span class="cc-scale">{{ scale.max|default:'5.00'|floatformat:1 }} Scale</span></p>
       <p class="cc-cgpa"><span class="cc-number" data-cc-cgpa data-actual="{{ summary.gpa|floatformat:2 }}">{{ summary.gpa|floatformat:2 }}</span><span class="cc-of"> / {{ scale.max|default:'5.00' }}</span><span class="cc-whatif-badge" data-cc-badge hidden>What if</span></p>
-      <p class="cc-units">{{ summary.units|floatformat:"-4" }} graded unit{{ summary.units|pluralize }} · {{ summary.graded }} course{{ summary.graded|pluralize }}</p>
+      <div class="cc-card cc-kpi cc-kpi-class">
+        <p class="sr-only">Class standing</p>
+        {% comment %}Without JavaScript: the class ladder, a picture of the actual CGPA with a link to the planner.
+           command.js replaces its bar with the interactive scale below and adds the two buttons.{% endcomment %}
+        {% include 'student_web/components/class_ladder.html' %}
+        <p class="cc-units">{{ summary.units|floatformat:"-4" }} graded unit{{ summary.units|pluralize }} · {{ summary.graded }} course{{ summary.graded|pluralize }}</p>
+        <template data-cc-scale>
+        {% if c.dial %}{% localize off %}<div class="cc-dial" data-cc-dial data-low="{{ c.dial.low }}" data-high="{{ c.dial.high }}" style="--value:{{ c.dial.percent }}%;--actual:{{ c.dial.percent }}%;--first:{% if c.dial.first != None %}{{ c.dial.first }}{% else %}100{% endif %}%">
+          <div class="cc-dial-track" data-cc-track role="img" aria-label="Your CGPA {{ summary.gpa|floatformat:2 }} on a scale from {{ c.dial.low|floatformat:2 }} to {{ c.dial.high|floatformat:2 }}{% if standing.current %}: {{ standing.current.name }}{% endif %}.">
+            <span class="cc-rail"></span>{% for segment in c.dial.segments %}{% if segment.top %}<span class="cc-rail is-top" style="left:{{ segment.left }}%;width:{{ segment.width }}%"></span>{% endif %}{% endfor %}
+            <span class="cc-fill"></span>{% if c.dial.first != None %}<span class="cc-fill is-top"></span>{% endif %}
+            {% for segment in c.dial.segments %}{% if not forloop.first %}<span class="cc-divider" style="left:{{ segment.left }}%"></span>{% endif %}{% endfor %}
+            <span class="cc-ghost" data-cc-ghost hidden><span>Actual</span></span>
+            <span class="cc-handle" data-cc-handle><span class="cc-handle-tip" data-cc-tip>You · {{ summary.gpa|floatformat:2 }}</span></span>
+          </div>
+          {% if c.dial.segments %}<ol class="cc-tiers" aria-hidden="true">{% for segment in c.dial.segments %}<li class="{% if segment.top %}is-top{% endif %}" style="left:{{ segment.left }}%;width:{{ segment.width }}%">{{ segment.short }}</li>{% endfor %}</ol>{% endif %}
+          <ol class="cc-ticks" aria-hidden="true">{% for tick in c.dial.ticks %}<li style="left:{{ tick.left }}%">{{ tick.label }}</li>{% endfor %}</ol>
+        </div>{% endlocalize %}{% endif %}
+        <div class="cc-actions">
+          <a class="cc-btn is-solid" href="{% url 'student_web:planner' %}" data-cc-open="cc-plan">Plan the grades you need</a>
+          {% if c.whatif %}<a class="cc-btn is-outline" href="{% url 'student_web:predictor' %}" data-cc-open="cc-whatif" data-cc-toggle>What if? Try grades for this semester</a>{% endif %}
+          <button type="button" class="cc-btn is-text" data-cc-dial-reset hidden>Reset to Actual ({{ summary.gpa|floatformat:2 }})</button>
+        </div>
+        </template>
+        {% if c.whatif %}<div class="cc-panel" id="cc-plan" data-cc-plan hidden>
+          <p class="cc-panel-title"><strong>Plan the grades you need.</strong> Pick a goal and enter this semester's credits. An estimate only: nothing is saved.</p>
+          <div class="cc-goals" role="group" aria-label="Goal CGPA">{% for goal in c.whatif.goals %}<button type="button" class="cc-chip cc-goal" data-goal="{{ goal.value|floatformat:2 }}" aria-pressed="false">{{ goal.name }} <span>{{ goal.value|floatformat:2 }}</span></button>{% endfor %}</div>
+          <div class="cc-fields">
+            <div class="cc-field"><label for="cc-target">Target CGPA</label><input id="cc-target" type="number" inputmode="decimal" min="0" max="{{ c.whatif.max }}" step="0.01" data-cc-target></div>
+            <div class="cc-field"><label for="cc-done-units">Credits done</label><input id="cc-done-units" type="number" inputmode="decimal" min="0" step="0.5" value="{{ summary.units|floatformat:'-4' }}" data-cc-done-units></div>
+            <div class="cc-field"><label for="cc-next-units">Credits this semester</label><input id="cc-next-units" type="number" inputmode="decimal" min="0" step="0.5"{% if c.whatif.open_units %} value="{{ c.whatif.open_units|floatformat:'-4' }}"{% endif %} data-cc-next-units></div>
+          </div>
+          <p class="cc-result" data-cc-plan-result aria-live="polite">Choose a goal to see the semester GPA you need.</p>
+          <button type="button" class="cc-btn is-outline" data-cc-preview disabled>Preview the goal on the scale</button>
+        </div>
+        <div class="cc-whatif" id="cc-whatif" data-cc-whatif hidden>
+          <p class="cc-whatif-title"><strong>What if?</strong> Slide to a semester GPA and enter its credits to see your new CGPA. Nothing is saved.</p>
+          <div class="cc-fields">
+            <div class="cc-field is-wide"><label for="cc-sem">Semester GPA <output for="cc-sem" data-cc-sem-out>{{ summary.gpa|floatformat:2 }}</output></label>{% localize off %}<input id="cc-sem" type="range" min="{{ c.whatif.low }}" max="{{ c.whatif.max }}" step="0.01" value="{{ summary.gpa|floatformat:2 }}" data-cc-sem>{% endlocalize %}</div>
+            <div class="cc-field"><label for="cc-sem-units">Semester credits</label><input id="cc-sem-units" type="number" inputmode="decimal" min="0" step="0.5"{% if c.whatif.open_units %} value="{{ c.whatif.open_units|floatformat:'-4' }}"{% endif %} data-cc-sem-units></div>
+          </div>
+          <p class="cc-result" data-cc-sem-result aria-live="polite">Move the slider to try a semester GPA.</p>
+          {% if c.whatif.courses %}<p class="cc-whatif-title">Or tap a grade for a course you have not been graded in yet.</p>
+          <ul class="cc-courses">{% for course in c.whatif.courses %}<li><span class="cc-course">{{ course.code }}</span><span class="cc-chips" role="group" aria-label="Grade for {{ course.code }}">{% for letter in c.whatif.grades %}<button type="button" class="cc-chip" data-code="{{ course.code }}" data-grade="{{ letter }}" aria-pressed="false">{{ letter }}</button>{% endfor %}</span></li>{% endfor %}</ul>
+          <button type="button" class="cc-reset" data-cc-reset hidden>Back to my real CGPA</button>{% endif %}
+        </div>{{ c.whatif|json_script:"ucc-whatif" }}{% endif %}
+      </div>
       {% else %}
-      <p class="cc-label">Your CGPA</p>
+      <p class="cc-label" id="cc-cgpa-label">Your CGPA</p>
       <p class="cc-empty-title">See where you stand in a minute.</p>
       <p class="cc-empty">Add last semester's courses and grades. Your CGPA and class appear straight away.</p>
       <a class="cc-cta" href="{% url 'student_web:quick-start' %}">Show my CGPA in a minute</a>
+      <div class="cc-card cc-kpi cc-kpi-class"><p class="cc-quiet">Your class appears here once a course has a grade.</p></div>
       {% endif %}
     </article>
-    <article class="cc-card cc-kpi cc-kpi-class">
-      <p class="cc-label">Class standing</p>
-      {% if summary.gpa != None %}
-      {% include 'student_web/components/class_ladder.html' %}
-      {% if c.whatif.courses %}<button type="button" class="cc-whatif-toggle" data-cc-toggle aria-expanded="false" aria-controls="cc-whatif" hidden>What if? Try grades for this semester</button><div class="cc-whatif" id="cc-whatif" data-cc-whatif hidden>
-        <p class="cc-whatif-title"><strong>What if?</strong> Tap a grade for a course you have not been graded in yet. Nothing is saved.</p>
-        <ul class="cc-courses">{% for course in c.whatif.courses %}<li><span class="cc-course">{{ course.code }}</span><span class="cc-chips" role="group" aria-label="Grade for {{ course.code }}">{% for letter in c.whatif.grades %}<button type="button" class="cc-chip" data-code="{{ course.code }}" data-grade="{{ letter }}" aria-pressed="false">{{ letter }}</button>{% endfor %}</span></li>{% endfor %}</ul>
-        <button type="button" class="cc-reset" data-cc-reset hidden>Back to my real CGPA</button>
-      </div>{{ c.whatif|json_script:"ucc-whatif" }}{% endif %}
-      {% else %}
-      <p class="cc-quiet">Your class appears here once a course has a grade.</p>
-      {% endif %}
-    </article>
-    <article class="cc-card cc-kpi cc-kpi-rank">
-      <p class="cc-label">Your rank</p>
-      <div class="cc-level">
-        <p><span class="cc-level-name">Level {{ c.level.number }}: {{ c.level.name }}</span><span class="cc-xp">{{ c.level.xp }} XP</span></p>
-        <div class="cc-xp-bar" role="progressbar" aria-label="Progress to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ c.level.percent }}"><span style="width:{{ c.level.percent }}%"></span></div>
-        <p class="cc-next">{% if c.level.next_name %}{{ c.level.to_next }} XP to {{ c.level.next_name }}{% else %}Top level reached{% endif %}</p>
+    <article class="cc-card cc-kpi cc-kpi-rank" aria-labelledby="cc-mission-title">
+      <div class="cc-mission">
+        <div class="cc-ring" style="--ring:{{ c.ring }}" role="img" aria-label="Today's mission: {{ c.done }} of {{ c.total }} done" data-cc-ring><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="cc-ring-track" cx="22" cy="22" r="19"/><circle class="cc-ring-fill" cx="22" cy="22" r="19" pathLength="100"/></svg><span>{{ c.done }}/{{ c.total }}</span></div>
+        <div><h3 class="cc-mission-title" id="cc-mission-title">Today's mission</h3><p class="cc-mission-note" data-cc-note>{% if c.done == c.total %}All done. Brilliant work today.{% elif c.done == 0 %}Small steps add up. Start with any one.{% else %}{{ c.left }} to go. Keep the momentum.{% endif %}</p></div>
       </div>
-      <p class="cc-streak{% if streak.current %} is-on{% endif %}"><span aria-hidden="true">{% if streak.current %}🔥{% else %}✨{% endif %}</span> {% if streak.current %}{{ streak.current }}-day streak{% else %}No streak yet{% endif %}</p>
+      <ol class="cc-steps">{% for item in c.mission %}<li class="cc-step{% if item.done %} is-done{% endif %}" data-key="{{ item.key }}"><a href="{{ item.url }}"><span class="cc-tick" aria-hidden="true"></span><span class="cc-step-text"><strong>{{ item.title }}</strong><span>{{ item.detail }}</span></span></a>{% if item.xp %}<span class="cc-xp-pill">+{{ item.xp }} XP</span>{% endif %}<span class="sr-only">{% if item.done %} (done){% else %} (to do){% endif %}</span></li>{% endfor %}{% for task in c.tasks %}<li class="cc-step cc-task{% if task.done %} is-done{% endif %}" data-cc-task><form method="post" action="{{ task.toggle_url }}" class="cc-task-toggle">{% csrf_token %}<input type="hidden" name="done" value="{% if task.done %}0{% else %}1{% endif %}"><button type="submit" class="cc-check" aria-pressed="{% if task.done %}true{% else %}false{% endif %}"><span class="cc-tick" aria-hidden="true"></span><span class="sr-only">Done: </span><strong>{{ task.title }}</strong></button></form>{% if task.xp %}<span class="cc-xp-pill">+{{ task.xp }} XP</span>{% endif %}<form method="post" action="{{ task.remove_url }}" class="cc-task-remove">{% csrf_token %}<button type="submit" aria-label="Remove {{ task.title }}"><span aria-hidden="true">×</span></button></form></li>{% endfor %}</ol>
+      {% if c.add_url %}{% if c.can_add %}<details class="cc-add"><summary>+ Add task</summary><form method="post" action="{{ c.add_url }}" class="cc-add-form">{% csrf_token %}<label class="sr-only" for="cc-task-title">New task for today</label><input id="cc-task-title" name="title" maxlength="{{ c.task_chars }}" required autocomplete="off" placeholder="Revise one topic"><button type="submit" class="cc-btn is-solid">Add</button></form><p class="cc-quiet">Saved to your account for today. Up to {{ c.task_limit }} a day; removed after 7 days.</p></details>
+      {% else %}<p class="cc-quiet">You have added {{ c.task_limit }} tasks today, the most for one day.</p>{% endif %}{% endif %}
+      <div class="cc-level">
+        <p class="cc-label">Your rank</p>
+        <p><span class="cc-level-name">Level {{ c.level.number }}: {{ c.level.name }}</span><span class="cc-xp" data-cc-xp-text>{{ c.level.xp }} XP</span></p>
+        <div class="cc-xp-bar" role="progressbar" aria-label="Progress to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ c.level.percent }}"><span style="width:{{ c.level.percent }}%"></span></div>
+        <p class="cc-next" data-cc-next>{% if c.level.next_name %}{{ c.level.to_next }} XP to {{ c.level.next_name }}{% else %}Top level reached{% endif %}</p>
+      </div>
+      <p class="cc-streak{% if streak.current %} is-on{% endif %}">{% if streak.current %}<i class="streak-fire tier-{{ streak.tier }}" aria-hidden="true"></i>{% else %}<span aria-hidden="true">✨</span>{% endif %} {% if streak.current %}{{ streak.current }}-day streak{% else %}No streak yet{% endif %}</p>
     </article>
   </div>
-  {# Body: trend and activity on the left (8 of 12 columns), today's work on the right (4 of 12). #}
+  {# Body: the GPA trend (8 of 12 columns) beside what is due and study activity (4 of 12). #}
   <div class="cc-body">
     <div class="cc-main">
       <article class="cc-card cc-trend" aria-labelledby="cc-trend-title">
         <h3 id="cc-trend-title">Semester GPA trend</h3>
         {% if trend_chart %}{% include 'student_web/components/gpa_chart.html' with chart=trend_chart %}{% else %}<p class="cc-quiet">Your semester GPAs appear here once a course has a grade.</p>{% endif %}
       </article>
-      {% if streak %}<article class="cc-card cc-heatmap" aria-labelledby="cc-heat-title">
-        <h3 id="cc-heat-title">Study activity</h3>
-        <p class="cc-quiet">Last 4 weeks · {{ streak.active_month }} study day{{ streak.active_month|pluralize }}</p>
-        <ol class="cc-heat-days" aria-hidden="true">{% for day in streak.month.0 %}<li>{{ day.date|date:"D"|slice:":1" }}</li>{% endfor %}</ol><ol class="cc-heat" aria-label="Study days in the last 4 weeks, oldest first">{% for row in streak.month %}{% for day in row %}<li class="{% if day.active %}is-active{% endif %}{% if day.today %} is-today{% endif %}" title="{{ day.date|date:'D j M' }}: {% if day.active %}studied{% else %}no study{% endif %}"><span class="sr-only">{{ day.date|date:'D j M' }}{% if day.today %} (today){% endif %}: {% if day.active %}studied{% else %}no study{% endif %}</span></li>{% endfor %}{% endfor %}</ol>
-        <p class="cc-heat-legend" aria-hidden="true"><span class="cc-heat-swatch"></span> No study <span class="cc-heat-swatch is-active"></span> Studied</p>
-      </article>{% endif %}
     </div>
     <div class="cc-aside">
-      <article class="cc-card cc-side" aria-labelledby="cc-mission-title">
-        <div class="cc-mission">
-          <div class="cc-ring" style="--ring:{{ c.ring }}" role="img" aria-label="Today's mission: {{ c.done }} of {{ c.total }} done"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="cc-ring-track" cx="22" cy="22" r="19"/><circle class="cc-ring-fill" cx="22" cy="22" r="19" pathLength="100"/></svg><span>{{ c.done }}/{{ c.total }}</span></div>
-          <div><h3 class="cc-mission-title" id="cc-mission-title">Today's mission</h3><p class="cc-mission-note">{% if c.done == c.total %}All done. Brilliant work today.{% elif c.done == 0 %}Three small steps. Start with any one.{% else %}{{ c.left }} to go. Keep the momentum.{% endif %}</p></div>
-        </div>
-        <ol class="cc-steps">{% for item in c.mission %}<li class="cc-step{% if item.done %} is-done{% endif %}"><span class="cc-tick" aria-hidden="true"></span><a href="{{ item.url }}"><strong>{{ item.title }}</strong><span>{{ item.detail }}</span></a>{% if item.xp %}<span class="cc-xp-pill">+{{ item.xp }} XP</span>{% endif %}<span class="sr-only">{% if item.done %} (done){% else %} (to do){% endif %}</span></li>{% endfor %}</ol>
-      </article>
       <article class="cc-card cc-due" aria-labelledby="cc-due-title">
         <h3 id="cc-due-title">Due this week</h3>
         {% if c.overdue %}<p class="cc-due-overdue"><span class="cc-pill tone-overdue">Overdue</span> <a href="{% url 'student_web:assignment-list' %}?status=overdue">{{ c.overdue }} assignment{{ c.overdue|pluralize }} past due</a></p>{% endif %}
@@ -66,6 +94,12 @@
         {% if c.due_more %}<p class="cc-quiet">And {{ c.due_more }} more in the next 7 days.</p>{% endif %}
         {% else %}<p class="cc-quiet">Nothing due in the next 7 days.</p>{% endif %}
       </article>
+      {% if streak %}<article class="cc-card cc-heatmap" aria-labelledby="cc-heat-title">
+        <h3 id="cc-heat-title">Study activity</h3>
+        <p class="cc-quiet">Last 4 weeks · {{ streak.active_month }} study day{{ streak.active_month|pluralize }}</p>
+        <ol class="cc-heat-days" aria-hidden="true">{% for day in streak.month.0 %}<li>{{ day.date|date:"D"|slice:":1" }}</li>{% endfor %}</ol><ol class="cc-heat" aria-label="Study days in the last 4 weeks, oldest first">{% for row in streak.month %}{% for day in row %}<li class="{% if day.active %}is-active{% endif %}{% if day.today %} is-today{% endif %}" title="{{ day.date|date:'D j M' }}: {% if day.active %}studied{% else %}no study{% endif %}"><span class="sr-only">{{ day.date|date:'D j M' }}{% if day.today %} (today){% endif %}: {% if day.active %}studied{% else %}no study{% endif %}</span></li>{% endfor %}{% endfor %}</ol>
+        <p class="cc-heat-legend" aria-hidden="true"><span class="cc-heat-swatch"></span> No study <span class="cc-heat-swatch is-active"></span> Studied</p>
+      </article>{% endif %}
     </div>
   </div>
 </section>{% endwith %}

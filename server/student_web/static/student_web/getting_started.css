@@ -29,7 +29,6 @@
 .streak-head{display:flex;align-items:center;gap:var(--space-3)}
 .streak-head>div{flex:1}
 .streak-flame{font-size:2.2rem;line-height:1}
-.study-streak.is-on .streak-flame{animation:streak-glow 2.4s ease-in-out infinite}
 .streak-best{display:grid;justify-items:center;margin:0;padding:.4rem .8rem;border-radius:var(--radius);background:var(--color-active-bg);color:var(--color-active-text);font-size:var(--type-meta)}
 .streak-best strong{font-size:1.4rem}
 .streak-week{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--space-2);margin:0;padding:0;list-style:none}
@@ -38,5 +37,4 @@
 .streak-week .is-active .streak-dot{border:0;background:var(--color-primary);color:var(--color-on-primary);animation:start-in .4s ease-out both}
 .streak-week .is-today .streak-day{font-weight:700;color:var(--color-text)}
 .streak-how{font-size:var(--type-meta)}
-@keyframes streak-glow{50%{transform:scale(1.12) rotate(-4deg)}}
-@media (prefers-reduced-motion:reduce){.study-streak.is-on .streak-flame,.streak-week .is-active .streak-dot{animation:none}}
+@media (prefers-reduced-motion:reduce){.streak-week .is-active .streak-dot{animation:none}}

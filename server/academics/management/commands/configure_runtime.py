@@ -70,6 +70,11 @@ class Command(BaseCommand):
             cursor.execute("SELECT to_regclass('public.academics_quizmistake') IS NOT NULL")
             if cursor.fetchone()[0]:
                 cursor.execute(sql.SQL("GRANT SELECT, INSERT, DELETE ON public.academics_quizmistake TO {}").format(sql.Identifier(role)))
+            # Daily tasks (0031/0032): added, ticked (done only) and deleted; the title, day and owner never change.
+            cursor.execute("SELECT to_regclass('public.academics_dailytask') IS NOT NULL")
+            if cursor.fetchone()[0]:
+                cursor.execute(sql.SQL("GRANT SELECT, INSERT, DELETE ON public.academics_dailytask TO {}").format(sql.Identifier(role)))
+                cursor.execute(sql.SQL("GRANT UPDATE (done, updated_at) ON public.academics_dailytask TO {}").format(sql.Identifier(role)))
             cursor.execute(sql.SQL("GRANT SELECT, INSERT ON public.academics_studentprofile TO {}").format(sql.Identifier(role)))
             # AI ledger: never deleted by the website; results: never edited.
             cursor.execute(sql.SQL("GRANT SELECT, INSERT ON public.academics_studyairequest TO {}").format(sql.Identifier(role)))

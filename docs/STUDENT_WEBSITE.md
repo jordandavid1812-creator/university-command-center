@@ -804,8 +804,8 @@ Owner's choice. The rules live at the end of `command.css`, which loads only on 
 budget (`dashboard.css` is held at the site.css + dashboard.css 30,000-byte cap, so it is unchanged).
 
 - **Flat surfaces (owner's choice, replaces the earlier glow and glass hero).** There is no gradient anywhere on
-  the dashboard: no glow behind it, a solid forest CGPA card (`#0B2F27`, 1px `#2C3E35` line) and a solid
-  celebration card.
+  the dashboard: no glow behind it, flat Command Centre cards (see "CGPA scale, planner panels and daily
+  tasks") and a solid celebration card.
 - **Welcome hero:** a flat `--color-surface` card with a 1px `--hero-line` border, 16px radius and 24px/32px
   padding. The blur is switched off inside the original `@supports` block, so the white fallback the dashboard
   test checks still holds.
@@ -841,3 +841,44 @@ celebrations at the peak, self-determination theory). Nothing new is stored and 
 - **Phone tab bar** (`components/tabbar.html`): Home, Grades, Study and Plan at the bottom of phones.
 
 Tests: `web_tests/test_command_centre.py`, `tools/test_command_centre_browser.py`.
+
+## CGPA scale, planner panels and daily tasks
+
+Owner's choice. The Command Centre's top row is now the CGPA on an interactive class scale (8 of 12
+columns) beside Today's mission and the rank (4 of 12). Flat surfaces only; colours and fonts are in
+`docs/design/DESIGN_SYSTEM.md` ("Command Centre").
+
+- **Class scale** (`data.class_dial`, `command.ts`): from 1.00 (0.00 when the CGPA or a band is lower) to the
+  scale's maximum, one segment per class band (the student's own bands, or the 5-point guide), a tick at each
+  whole grade point and the First Class tier in amber. Drag, click or tap, the mouse wheel or trackpad, and the
+  arrow keys (0.01; Shift 0.10; Page Up/Down; Home/End) move it. It is an ARIA slider. The big number, the class
+  and the distance to the next class follow it, with a "What if" badge, a dashed "Actual" marker and "Reset to
+  Actual". Nothing is saved. A 4-point student without bands sees the scale without segments.
+- **Without JavaScript** the class ladder (`components/class_ladder.html`) stays: a picture of the actual CGPA
+  with its planner link. The interactive scale and the two buttons sit in a `<template>` that `command.js` puts
+  in place of the ladder's bar.
+- **Plan the grades you need:** goal chips ("Dean's List" 85% and "Top Honors" 95% of the scale's maximum, and
+  "First Class" at the student's own First Class band), a target, credits done (the graded units) and this
+  semester's credits (filled with the open courses' units, if any; the student can change them). It shows the
+  semester GPA needed, rounded up, or that the goal is out of reach this semester, or that any result keeps it.
+  Inputs with more than four decimal places are refused, not rounded. "Preview the goal on the scale" moves the
+  scale. These are labels for planning only: no university policy is inferred.
+- **What if?** A semester GPA slider and its credits project the CGPA; the per-course grade chips stay below.
+  One panel is open at a time; opening or closing one goes back to the actual CGPA.
+- **Daily tasks** (`academics_dailytask`, `services.daily_tasks`, `task_views.py`): "+ Add task" (a `<details>`
+  form) saves a task of 1 to 120 characters for today, at most 10 a day. Tasks show as mission cards with a
+  checkbox button (`aria-pressed`) and a remove button; all three are plain form posts that return to Today's
+  mission. `command.js` sends the same form with `X-UCC-Fetch: 1` and gets an empty 204, then updates the ring,
+  steps and XP in place; anything else falls back to the ordinary post. Tasks more than 7 days old are deleted
+  when a new one is added. Only today's tasks are read (one small query in the same dashboard transaction).
+- **Real XP:** a ticked task is study activity (it joins the study-day UNION), so the first tick of the day earns
+  the study day's +10 XP and keeps the streak; nothing else is added for a task. Each task's badge shows +10 XP
+  only while that is still true.
+- Self-hosted fonts load with `command.css` on the dashboard (and quick start) only.
+- **Streak flame** (owner's choice): the study-streak card and the rank's streak pill draw a flame
+  (`icons/flame.svg` as a CSS mask, with a lighter core) instead of the 🔥 emoji. It flickers, and every 10 days
+  of the current streak (`study_streak()['tier']`, 1 to 5) it grows bigger, flickers faster and stronger, glows
+  more and changes colour: amber (1-9 days), orange (10-19), red (20-29), magenta (30-39), blue (40+). It is
+  decoration (`aria-hidden`); the streak is always written out. With reduced motion it stays still.
+
+Tests: `web_tests/test_daily_tasks.py`, `security_tests/test_daily_task_rls.py`, `tools/test_cgpa_scale_browser.py`.

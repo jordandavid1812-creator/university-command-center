@@ -1,5 +1,6 @@
 """Adapt PostgreSQL records to the established pure academic engine."""
 from datetime import timedelta
+from decimal import Decimal
 from academic_logic import academic_summary
 from grading_policy import SCALES
 from academics.models import WEEKDAYS
@@ -11,14 +12,17 @@ def snapshot(identity, today=None):
     returns assignment totals, upcoming work and the greeting name, in one transaction."""
     if today is None:
         return workspace(*academic_snapshot(identity))
-    (semesters, courses, totals, upcoming, greeting_name, ai_panel, due, classes, study,
+    (semesters, courses, totals, upcoming, greeting_name, ai_panel, due, classes, study, tasks,
      scale, bands, studied, started) = dashboard_reads(identity, today)
     return {**workspace(semesters, courses, scale), 'band_values': bands, 'totals': totals, 'upcoming': upcoming, 'greeting_name': greeting_name,
             'ai_panel': ai_panel, 'week': due_this_week(due, today), 'today_classes': classes, 'show_today_classes': True,
-            'today_study': study,
+            'today_study': study, 'daily_tasks': tasks,
             'getting_started': getting_started(semesters, courses, totals, started, ai_panel),
             'streak': study_streak(studied, today), 'study_day_count': len(studied),
             'has_materials': bool(started.get('materials'))}
+
+
+STREAK_TIERS = 5
 
 
 def study_streak(days, today):
@@ -40,7 +44,10 @@ def study_streak(days, today):
     # The last four weeks for the dashboard heatmap: 28 days, oldest first, in rows of seven.
     month = [{'date': today - timedelta(days=offset), 'active': today - timedelta(days=offset) in days,
               'today': offset == 0} for offset in range(27, -1, -1)]
+    # The flame grows hotter every 10 days of the current streak (owner's choice): tier 1 for days 1-9,
+    # 2 for 10-19, 3 for 20-29, 4 for 30-39 and 5 from 40 days. 0 when there is no streak.
     return {'current': current, 'best': best, 'today_done': today in days, 'week': week,
+            'tier': min(STREAK_TIERS, current // 10 + 1) if current else 0,
             'active_week': sum(day['active'] for day in week), 'any': bool(days),
             'month': [month[row:row + 7] for row in range(0, 28, 7)], 'active_month': sum(day['active'] for day in month)}
 
@@ -194,6 +201,32 @@ def scholar_level(xp):
     return number + 1, name, low, following
 
 
+SHORT_TIER_NAMES = {'First Class': 'First', 'Second Class Upper': '2:1', 'Second Class Lower': '2:2',
+                    'Third Class': 'Third', 'Pass': 'Pass'}
+
+
+def class_dial(cgpa, standing, maximum):
+    """The Command Centre's class scale: from 1.00 (or 0.00 when the CGPA or a band is lower) to the
+    scale's maximum, with one segment per class band (lowest first) and a tick at each whole grade
+    point. Percentages are of that range. Display only: the grades and bands are not changed."""
+    if cgpa is None:
+        return None
+    top = float(maximum)
+    rows = sorted(standing['bands'], key=lambda row: row['low']) if standing else []
+    low = 1.0 if float(cgpa) >= 1 and all(float(row['low']) >= 1 for row in rows) else 0.0
+    span = top - low
+    place = lambda value: round(100 * (min(max(float(value), low), top) - low) / span, 3)
+    segments = []
+    for index, row in enumerate(rows):
+        end = rows[index + 1]['low'] if index + 1 < len(rows) else top
+        segments.append({'name': row['name'], 'short': SHORT_TIER_NAMES.get(row['name'], row['name']),
+                         'left': place(row['low']), 'width': round(place(end) - place(row['low']), 3),
+                         'top': index == len(rows) - 1})
+    return {'low': low, 'high': top, 'value': float(cgpa), 'percent': place(cgpa),
+            'first': segments[-1]['left'] if segments else None, 'segments': segments,
+            'ticks': [{'label': f'{n:.2f}', 'left': place(n)} for n in range(int(low), int(top) + 1)]}
+
+
 def command_centre(ws, today):
     """The dashboard's Command Centre: Today's Mission (three small steps), XP and level, and the
     numbers the "what if" grade picker needs. All from records the dashboard already read: nothing
@@ -241,7 +274,16 @@ def command_centre(ws, today):
         for task in day['items']:
             due.append({'title': task.title, 'code': task.course.normalized_code, 'date': day['date'], 'pill': pill,
                         'tone': tone, 'url': reverse('student_web:assignment-edit', args=[task.pk])})
-    done = sum(item['done'] for item in mission)
+    # The student's own tasks for today (saved to their account). Ticking one is study activity, so the
+    # first tick of the day can still earn the study day's +10 XP; nothing else is added for a task.
+    tasks = [{'id': str(task['id']), 'title': task['title'], 'done': task['done'],
+              'xp': None if task['done'] or streak['today_done'] else 10,
+              'toggle_url': reverse('student_web:daily-task-toggle', args=[task['id']]),
+              'remove_url': reverse('student_web:daily-task-remove', args=[task['id']])}
+             for task in ws.get('daily_tasks', [])]
+    from academics.models import MAX_DAILY_TASKS, MAX_DAILY_TASK_CHARACTERS
+    done = sum(item['done'] for item in mission) + sum(task['done'] for task in tasks)
+    total = len(mission) + len(tasks)
     xp = (10 * ws.get('study_day_count', 0) + 15 * totals['completed'] + 20 * summary['graded']
           + 5 * len(ws['courses']) + 5 * streak['best'])
     number, name, low, following = scholar_level(xp)
@@ -257,10 +299,22 @@ def command_centre(ws, today):
             seen.add(row['code'])
             open_courses.append({'code': row['code'], 'name': row['name'], 'units': float(row['credit_units'])})
     standing = ws.get('standing')
+    dial = class_dial(summary['gpa'], standing, policy.maximum)
+    # Goals for the target planner, in the student's own scale: the First Class goal is their own band.
+    first = next((row['low'] for row in standing['bands'] if row['name'] == 'First Class'), None) if standing else None
+    goals = [{'name': "Dean's List", 'value': round(float(policy.maximum) * .85, 2)},
+             {'name': 'First Class', 'value': float(first) if first is not None else round(float(policy.maximum) * .9, 2)},
+             {'name': 'Top Honors', 'value': round(float(policy.maximum) * .95, 2)}]
+    goals.sort(key=lambda goal: goal['value'])
     whatif = {'points': float(summary['points']), 'units': float(summary['units']), 'max': float(policy.maximum),
               'grades': {letter: float(value) for letter, value in policy.grade_points.items()},
               'courses': open_courses[:12],
-              'bands': [{'name': row['name'], 'low': float(row['low'])} for row in standing['bands']] if standing else []}
-    return {'mission': mission, 'done': done, 'total': len(mission), 'left': len(mission) - done, 'level': level, 'whatif': whatif,
-            'ring': round(100 * done / len(mission)), 'due': due[:5], 'due_more': max(len(due) - 5, 0),
+              'bands': [{'name': row['name'], 'low': float(row['low'])} for row in standing['bands']] if standing else [],
+              'low': dial['low'] if dial else 0.0, 'goals': goals,
+              'open_units': float(sum(Decimal(str(course['units'])) for course in open_courses))}
+    return {'mission': mission, 'tasks': tasks, 'can_add': len(tasks) < MAX_DAILY_TASKS, 'task_limit': MAX_DAILY_TASKS,
+            'task_chars': MAX_DAILY_TASK_CHARACTERS, 'add_url': reverse('student_web:daily-task-add'),
+            'dial': dial, 'studied_today': streak['today_done'], 'xp_low': low, 'xp_next': following[0] if following else None,
+            'done': done, 'total': total, 'left': total - done, 'level': level, 'whatif': whatif,
+            'ring': round(100 * done / total), 'due': due[:5], 'due_more': max(len(due) - 5, 0),
             'overdue': totals['overdue']}

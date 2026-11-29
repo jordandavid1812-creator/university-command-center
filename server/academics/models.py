@@ -488,6 +488,28 @@ class QuizMistake(Timestamped):
         indexes = [models.Index(fields=["owner", "created_at"], name="quizmistake_owner_created")]
 
 
+MAX_DAILY_TASKS = 10  # per student per day
+MAX_DAILY_TASK_CHARACTERS = 120
+DAILY_TASK_KEEP_DAYS = 7  # older tasks are removed when the student adds a new one
+
+
+class DailyTask(Timestamped):
+    """A study task the student typed for one day (owner's choice: "+ Add task" in Today's mission).
+    Only the title, the day (Lagos calendar) and whether it is done. The website may tick or untick a
+    task (UPDATE of done/updated_at only), add and delete; it never edits the title, day or owner.
+    Tasks older than a week are removed when the student adds a new one."""
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="daily_tasks")
+    day = models.DateField()
+    title = models.CharField(max_length=MAX_DAILY_TASK_CHARACTERS)
+    done = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(title__regex=r"\S"), name="dailytask_title_present"),
+        ]
+        indexes = [models.Index(fields=["owner", "day"], name="dailytask_owner_day")]
+
+
 class AiSiteUsage(models.Model):
     """Launch step E: how many AI requests the whole site reserved on one day (Lagos time).
     One row per day and no student data. Row-level security lets only a signed student

@@ -1,78 +1,181 @@
-/* Command Centre (dashboard): a 12-column bento. Top row: three key numbers (CGPA, class standing,
-   rank and streak). Body: the GPA trend and the study heatmap (8 columns), Today's mission and what is
-   due this week (4 columns). One stack on phones. command.js still finds everything inside [data-cc]:
-   the "what if" picker and the celebrations. Text on the emerald CGPA card meets WCAG AA (7:1 or more). */
-.command-centre{display:grid;gap:var(--space-5);margin:0 0 var(--space-6)}
+/* Command Centre (dashboard, owner's choice): the CGPA on an interactive class scale beside Today's
+   mission, then the GPA trend, study activity and what is due. A 12-column grid; one stack on phones.
+   Flat surfaces with 1px borders and no gradients. Fraunces (the CGPA, the class, "Today's mission"),
+   Plus Jakarta Sans (everything else here) and JetBrains Mono (numbers you read or type) load on this
+   page only, from fonts-cc/ (SIL Open Font License). command.js finds everything inside [data-cc];
+   without it the scale is a picture of the actual CGPA and the two buttons open the full pages.
+   Dark values are in theme-dark.css (docs/design/DESIGN_SYSTEM.md). */
+@font-face{font-family:"Fraunces";src:url(fonts-cc/fraunces-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Fraunces";src:url(fonts-cc/fraunces-latin-500-italic.woff2) format("woff2");font-weight:500;font-style:italic;font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";src:url(fonts-cc/plus-jakarta-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";src:url(fonts-cc/plus-jakarta-sans-latin-600-normal.woff2) format("woff2");font-weight:500 600;font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";src:url(fonts-cc/plus-jakarta-sans-latin-700-normal.woff2) format("woff2");font-weight:700 800;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(fonts-cc/jetbrains-mono-latin-500-normal.woff2) format("woff2");font-weight:400 600;font-display:swap}
+.command-centre{
+  --cc-serif:"Fraunces",Georgia,"Times New Roman",serif;
+  --cc-sans:"Plus Jakarta Sans",var(--font-ui);
+  --cc-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --cc-surface:#FFFFFF;--cc-raised:#F1F6F3;--cc-line:#D6E3DC;--cc-line-strong:#9DB5A9;
+  --cc-ink:#0B2A20;--cc-muted:#4B6158;--cc-link:#0B6B47;
+  --cc-rail:#E2ECE7;--cc-fill:#17855A;--cc-amber:#A66A12;--cc-amber-soft:#F6E7C8;--cc-amber-ink:#7A4F06;
+  --cc-mint:#86E3B7;--cc-mint-ink:#053B2D;--cc-focus:#0B6B47;
+  display:grid;gap:var(--space-5);margin:0 0 var(--space-6);font-family:var(--cc-sans);color:var(--cc-ink)}
 .cc-kpis,.cc-body{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--space-5)}
-.cc-kpi{grid-column:span 4}
+.cc-kpi-cgpa{grid-column:span 8}.cc-kpi-rank{grid-column:span 4}
 .cc-main{grid-column:span 8}.cc-aside{grid-column:span 4}
 .cc-main,.cc-aside{display:grid;gap:var(--space-5);align-content:start;min-width:0}
-@media (max-width:1100px){.cc-kpi{grid-column:span 6}.cc-kpi-rank{grid-column:span 12}}
-@media (max-width:900px){.cc-kpi,.cc-kpi-rank,.cc-main,.cc-aside{grid-column:span 12}}
+@media (max-width:1280px){.cc-kpi-cgpa{grid-column:span 7}.cc-kpi-rank{grid-column:span 5}}
+@media (max-width:1024px){.cc-kpi-cgpa,.cc-kpi-rank,.cc-main,.cc-aside{grid-column:span 12}}
 
-/* Cards: the shared glass. */
-.cc-card{position:relative;min-width:0;padding:var(--card-pad);border-radius:var(--radius-card);background:var(--glass-1);
-  border:1px solid var(--glass-line);border-top-color:var(--glass-top);box-shadow:var(--glass-shadow);
-  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);color:var(--color-text)}
-.cc-card h3{margin:0 0 var(--space-3);font:600 1.125rem/1.25 var(--font-display)}
-.cc-label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;color:var(--color-text-muted);font-size:.8125rem;font-weight:700}
-.cc-quiet{margin:0;color:var(--color-text-muted);font-size:.875rem}
+/* Cards: flat, one border. */
+.cc-card{position:relative;min-width:0;padding:var(--card-pad);border-radius:16px;background:var(--cc-surface);
+  border:1px solid var(--cc-line);box-shadow:none;color:var(--cc-ink)}
+.cc-card h3{margin:0 0 var(--space-3);font:600 1.125rem/1.25 var(--cc-sans)}
+.cc-label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;color:var(--cc-muted);font-size:.8125rem;font-weight:700}
+.cc-quiet{margin:0;color:var(--cc-muted);font-size:.875rem}
+.command-centre :is(button,input,summary):focus-visible,.command-centre a:focus-visible{outline:3px solid var(--cc-focus);outline-offset:2px}
 
-/* 1. CGPA: deep emerald, the one bold card. */
-.cc-kpi-cgpa{color:#F3F7F5;background-color:#0B2F27;
-  background-image:none;border:1px solid #2C3E35;box-shadow:none}
-.cc-kpi-cgpa .cc-label{color:#BFD3CB}
-.cc-scale{padding:3px 10px;border-radius:var(--radius-pill);background:rgb(255 255 255 / 10%);border:1px solid rgb(255 255 255 / 18%);color:#F3F7F5;font-size:.75rem;font-weight:700}
-.cc-cgpa{margin:6px 0 4px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.cc-number{font:700 clamp(2.75rem,5vw,3.75rem)/1 var(--font-ui);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.cc-of{color:#BFD3CB;font-size:1rem;font-variant-numeric:tabular-nums}
-.cc-units{margin:0;color:#BFD3CB;font-size:.875rem;font-variant-numeric:tabular-nums}
-.cc-whatif-badge{padding:3px 10px;border-radius:var(--radius-pill);background:#E8B75C;color:#1D1A0E;font-size:.75rem;font-weight:800}
+/* 1. The CGPA: a big number, the class in italics, the distance to the next class and the scale. */
+.cc-scale{padding:3px 10px;border-radius:var(--radius-pill);background:var(--cc-raised);border:1px solid var(--cc-line);color:var(--cc-ink);
+  font:500 .75rem/1.3 var(--cc-mono)}
+.cc-cgpa{margin:10px 0 0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cc-number{font:600 clamp(3.25rem,7vw,4.75rem)/.95 var(--cc-serif);letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums}
+.cc-of{color:var(--cc-muted);font:500 1rem var(--cc-mono)}
+.cc-whatif-badge{align-self:center;padding:3px 10px;border-radius:var(--radius-pill);background:var(--cc-amber-soft);color:var(--cc-amber-ink);
+  border:1px solid var(--cc-amber);font-size:.75rem;font-weight:800}
 .cc-whatif-badge[hidden]{display:none}
-.cc-empty-title{margin:8px 0 6px;font:500 1.5rem/1.15 var(--font-display)}
-.cc-empty{margin:0 0 16px;color:#BFD3CB}
-.cc-cta{display:inline-flex;align-items:center;min-height:48px;padding:12px 20px;border-radius:14px;background:#E8B75C;color:#1D1A0E!important;
-  font-weight:800;text-decoration:none}
+.cc-kpi-cgpa .cc-kpi-class{padding:0;border:0;border-radius:0;background:none}
+.cc-kpi-class .ladder-class{margin:6px 0 0;font:italic 500 clamp(1.375rem,2.4vw,1.75rem)/1.2 var(--cc-serif);color:var(--cc-ink)}
+.cc-kpi-class .ladder-next{margin:6px 0 0;color:var(--cc-muted);font-size:.9375rem}
+.cc-kpi-class .ladder-next strong{color:var(--cc-ink);font-weight:600;font-variant-numeric:tabular-nums}
+.cc-units{margin:4px 0 0;color:var(--cc-muted);font-size:.8125rem;font-variant-numeric:tabular-nums}
+.cc-empty-title{margin:8px 0 6px;font:600 1.5rem/1.15 var(--cc-serif)}
+.cc-empty{margin:0 0 16px;color:var(--cc-muted)}
+.main-content .command-centre a.cc-cta{display:inline-flex;align-items:center;min-height:48px;margin:0 0 12px;padding:12px 20px;border-radius:12px;
+  background:var(--cc-mint);border:1px solid var(--cc-mint);color:var(--cc-mint-ink);font-weight:700;text-decoration:none;transform:none;box-shadow:none}
 
-/* 2. Class standing: the ladder (brand.css) with the class as a badge. */
-.cc-kpi-class .class-ladder{margin:6px 0 0}
-.cc-kpi-class .ladder-class{display:inline-block;margin-top:6px;padding:4px 12px;border-radius:var(--radius-pill);font:700 .9375rem/1.3 var(--font-ui);
-  background:var(--color-brass-soft);color:var(--color-brass-text)}
-.cc-kpi-class .ladder-track{margin-top:30px}
-.cc-kpi-class .ladder-next{font-size:.875rem}
-.cc-kpi-class .ladder-next strong{font-variant-numeric:tabular-nums}
-.command-centre .ladder-pin{transition:left .6s cubic-bezier(.2,.8,.2,1)}
+/* The class scale. --value and --actual are percentages of the scale; --first is where First Class starts. */
+.cc-dial{position:relative;margin:44px 0 0}
+.cc-dial-track{position:relative;height:44px;touch-action:none;-webkit-user-select:none;user-select:none}
+.cc-dial.is-live .cc-dial-track{cursor:pointer}
+.cc-rail,.cc-fill{position:absolute;top:50%;height:10px;margin-top:-5px}
+.cc-rail{left:0;right:0;border-radius:5px;background:var(--cc-rail)}
+.cc-rail.is-top{right:auto;border-radius:0 5px 5px 0;background:var(--cc-amber-soft)}
+.cc-fill{left:0;width:min(var(--value),var(--first));border-radius:5px 0 0 5px;background:var(--cc-fill)}
+.cc-fill.is-top{left:var(--first);width:max(0%,calc(var(--value) - var(--first)));border-radius:0;background:var(--cc-amber)}
+.cc-divider{position:absolute;top:50%;width:2px;height:14px;margin:-7px 0 0 -1px;background:var(--cc-surface)}
+.cc-ghost{position:absolute;left:var(--actual);top:0;bottom:6px;border-left:2px dashed var(--cc-muted)}
+.cc-ghost[hidden]{display:none}
+.cc-ghost span{position:absolute;top:-2px;left:0;padding:0 6px;white-space:nowrap;transform:translateX(calc(-1 * var(--actual)));
+  color:var(--cc-muted);font:500 .6875rem/1 var(--cc-mono)}
+.cc-handle{position:absolute;left:var(--value);top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+  background:var(--cc-surface);border:3px solid var(--cc-fill);box-sizing:border-box}
+.cc-dial.is-first .cc-handle{border-color:var(--cc-amber)}
+.cc-dial.is-live .cc-handle{cursor:grab}
+.cc-dial.is-dragging .cc-handle{cursor:grabbing}
+.cc-handle-tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(calc(-1 * var(--value)));white-space:nowrap;
+  padding:3px 8px;border-radius:8px;background:var(--cc-ink);color:var(--cc-surface);font:500 .75rem/1.35 var(--cc-mono);font-variant-numeric:tabular-nums}
+.cc-tiers,.cc-ticks{position:relative;margin:0;padding:0;list-style:none}
+.cc-tiers{height:18px;margin-top:2px}
+.cc-tiers li{position:absolute;overflow:hidden;white-space:nowrap;text-align:center;color:var(--cc-muted);font-size:.75rem;font-weight:600}
+.cc-tiers li.is-top{color:var(--cc-amber-ink)}
+.cc-ticks{height:16px;margin-top:4px}
+.cc-ticks li{position:absolute;transform:translateX(-50%);white-space:nowrap;color:var(--cc-muted);font:500 .6875rem/1.2 var(--cc-mono)}
+.cc-ticks li:first-child{transform:none}.cc-ticks li:last-child{transform:translateX(-100%)}
+@media (prefers-reduced-motion:no-preference){.cc-dial:not(.is-dragging) :is(.cc-fill,.cc-handle,.cc-ghost){transition:left .35s cubic-bezier(.2,.8,.2,1),width .35s cubic-bezier(.2,.8,.2,1)}}
 
-/* What if (inside the class card). */
-.cc-whatif-toggle{margin-top:var(--space-3);min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--color-border-control);
-  background:var(--color-surface);color:var(--color-text);font:700 .875rem var(--font-ui);cursor:pointer}
-.cc-whatif-toggle[hidden]{display:none}
-.cc-whatif-toggle[aria-expanded=true]{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary)}
-.cc-whatif{margin-top:14px;padding-top:12px;border-top:1px solid var(--glass-line)}
-.cc-whatif[hidden]{display:none}
-.cc-whatif-title{margin:0 0 10px;font-size:.8125rem;color:var(--color-text-muted)}.cc-whatif-title strong{color:var(--color-text)}
-.cc-courses{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+/* The two actions under the scale, and the reset. */
+.cc-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:20px}
+.command-centre .cc-btn,.main-content .command-centre a.cc-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:0;
+  padding:10px 18px;border-radius:12px;font:600 .875rem/1.25 var(--cc-sans);white-space:nowrap;text-decoration:none;cursor:pointer;
+  transform:none;box-shadow:none;transition:background-color .15s,border-color .15s,color .15s}
+.command-centre .cc-btn.is-solid,.main-content .command-centre a.cc-btn.is-solid{background:var(--cc-mint);border:1px solid var(--cc-mint);color:var(--cc-mint-ink)}
+.command-centre .cc-btn.is-solid:hover,.main-content .command-centre a.cc-btn.is-solid:hover{background:#A7EDCB;border-color:#A7EDCB;color:var(--cc-mint-ink)}
+.command-centre .cc-btn.is-outline,.main-content .command-centre a.cc-btn.is-outline{background:transparent;border:1px solid var(--cc-line-strong);color:var(--cc-ink)}
+.command-centre .cc-btn.is-outline:hover,.main-content .command-centre a.cc-btn.is-outline:hover{background:var(--cc-raised);border-color:var(--cc-fill);color:var(--cc-ink)}
+.command-centre .cc-btn[aria-expanded=true]{background:var(--cc-raised);border-color:var(--cc-fill)}
+.command-centre .cc-btn.is-text{padding:10px 4px;background:none;border:0;color:var(--cc-link);text-decoration:underline;text-underline-offset:3px}
+.command-centre .cc-btn[hidden]{display:none}
+.command-centre .cc-btn:disabled{opacity:.55;cursor:not-allowed}
+@media (max-width:480px){.cc-actions .cc-btn{flex:1 1 100%;white-space:normal;text-align:center}}
+
+/* Target planner and what-if panels. */
+.cc-panel,.cc-whatif{margin-top:16px;padding:16px;border-radius:12px;background:var(--cc-raised);border:1px solid var(--cc-line)}
+.cc-panel[hidden],.cc-whatif[hidden]{display:none}
+.cc-panel-title,.cc-whatif-title{margin:0 0 12px;color:var(--cc-muted);font-size:.875rem}
+.cc-panel-title strong,.cc-whatif-title strong{color:var(--cc-ink)}
+.cc-goals,.cc-chips{display:flex;flex-wrap:wrap;gap:8px}
+.cc-chip{min-width:44px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--cc-line-strong);background:var(--cc-surface);
+  color:var(--cc-ink);font:600 .875rem/1.2 var(--cc-sans);cursor:pointer;transition:background-color .15s,border-color .15s}
+.cc-chip span{font-family:var(--cc-mono);font-weight:500}
+.cc-chip:hover{border-color:var(--cc-fill)}
+.cc-chip[aria-pressed=true]{background:var(--cc-fill);border-color:var(--cc-fill);color:var(--cc-surface)}
+.cc-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:12px 14px;align-items:end;margin:14px 0}
+.cc-field{display:grid;gap:6px;min-width:0}.cc-field.is-wide{grid-column:span 2}
+.cc-fields label{font-size:.875rem;font-weight:600}
+.cc-fields output{margin-left:6px;font:500 .875rem var(--cc-mono)}
+.cc-fields input[type=number]{width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--cc-line-strong);
+  background:var(--cc-surface);color:var(--cc-ink);font:500 .9375rem var(--cc-mono);font-variant-numeric:tabular-nums;box-sizing:border-box}
+.cc-fields input[type=range]{width:100%;min-height:44px;margin:0;accent-color:var(--cc-fill)}
+.cc-result{margin:0 0 12px;font-size:.9375rem;color:var(--cc-ink)}
+.cc-result strong{font:600 1rem var(--cc-mono);font-variant-numeric:tabular-nums}
+.cc-courses{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .cc-courses li{display:grid;gap:6px}
-.cc-course{font-weight:700;font-size:.8125rem}
-.cc-chips{display:flex;gap:6px;flex-wrap:wrap}
-.cc-chip{min-width:40px;min-height:40px;border-radius:12px;border:1px solid var(--color-border-control);background:var(--color-surface);
-  color:var(--color-text);font:700 .875rem var(--font-ui);cursor:pointer;transition:transform .12s,background-color .15s}
-.cc-chip:hover{background:var(--color-active-bg)}
-.cc-chip[aria-pressed=true]{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary)}
-.cc-reset{margin-top:8px;background:none;border:0;padding:6px 0;color:var(--color-primary);font:700 .875rem var(--font-ui);text-decoration:underline;cursor:pointer;min-height:44px}
+.cc-course{font:500 .8125rem var(--cc-mono)}
+.cc-reset{margin-top:8px;background:none;border:0;padding:6px 0;min-height:44px;color:var(--cc-link);font:700 .875rem var(--cc-sans);text-decoration:underline;cursor:pointer}
 .cc-reset[hidden]{display:none}
+@media (max-width:480px){.cc-field.is-wide{grid-column:1/-1}}
 
-/* 3. Rank and streak. */
-.cc-level{margin-top:8px}
-.cc-level p{margin:0;display:flex;justify-content:space-between;gap:10px;font-size:.875rem}
-.cc-level-name{font:600 1.125rem/1.3 var(--font-display);color:var(--color-text)}
-.cc-xp{color:var(--color-text-muted);font-variant-numeric:tabular-nums}
-.cc-xp-bar{height:8px;margin:10px 0 6px;border-radius:999px;background:var(--color-surface-raised);overflow:hidden}
-.cc-xp-bar span{display:block;height:100%;border-radius:inherit;background:var(--color-brass)}
-.cc-next{color:var(--color-text-muted)}
-.cc-streak{display:inline-flex;align-items:center;gap:6px;margin:14px 0 0;padding:6px 12px;border-radius:var(--radius-pill);
-  background:var(--color-surface-raised);color:var(--color-text-muted);font-size:.8125rem;font-weight:700}
-.cc-streak.is-on{background:var(--color-warning-bg);color:var(--color-warning-text)}
+/* 2. Today's mission: the ring, the steps (real ones are links; your own tasks have a checkbox), adding
+   a task, and the rank with its XP bar. */
+.cc-kpi-rank{display:flex;flex-direction:column;gap:14px}
+.cc-mission{display:flex;align-items:center;gap:14px}
+.cc-ring{position:relative;flex:none;width:60px;height:60px}
+.cc-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.cc-ring circle{fill:none;stroke-width:5}
+.cc-ring-track{stroke:var(--cc-rail)}
+.cc-ring-fill{stroke:var(--cc-fill);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--ring));transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
+.cc-ring span{position:absolute;inset:0;display:grid;place-items:center;font:500 .8125rem var(--cc-mono);font-variant-numeric:tabular-nums}
+.cc-mission-title{margin:0 0 2px!important;font:600 1.375rem/1.2 var(--cc-serif)!important}
+.cc-mission-note{margin:0;color:var(--cc-muted);font-size:.8125rem}
+.cc-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cc-step{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.cc-task{grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
+.cc-step-text{display:grid;gap:1px;min-width:0}
+.cc-tick{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--cc-line-strong);background:var(--cc-surface);position:relative;box-sizing:border-box}
+.cc-step.is-done .cc-tick{background:var(--cc-fill);border-color:var(--cc-fill)}
+.cc-step.is-done .cc-tick::after{content:"";position:absolute;left:5px;top:1px;width:6px;height:11px;border:solid var(--cc-surface);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.cc-step-text span{font-size:.75rem;color:var(--cc-muted)}
+.cc-step.is-done :is(a,.cc-check) strong{text-decoration:line-through;color:var(--cc-muted)}
+.main-content .command-centre .cc-step a,.cc-check{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-content:stretch;gap:10px;min-height:44px;margin:0;padding:8px 12px;border-radius:12px;
+  border:1px solid var(--cc-line);background:var(--cc-surface);color:var(--cc-ink);font:inherit;font-weight:inherit;line-height:1.3;text-align:left;transform:none;box-shadow:none}
+.main-content .command-centre .cc-step a:hover,.cc-check:hover{border-color:var(--cc-fill);background:var(--cc-raised);color:var(--cc-ink)}
+.cc-task-toggle{min-width:0;margin:0}
+.cc-check{width:100%;cursor:pointer;overflow-wrap:anywhere}
+.cc-check strong{font-weight:600}
+.cc-task-remove{margin:0}
+.cc-task-remove button{display:grid;place-items:center;width:36px;min-height:44px;padding:0;border:0;border-radius:10px;background:none;color:var(--cc-muted);
+  font-size:1.25rem;line-height:1;cursor:pointer}
+.cc-task-remove button:hover{background:var(--color-error-bg);color:var(--color-error-text)}
+.cc-xp-pill{padding:3px 8px;border-radius:var(--radius-pill);background:var(--cc-amber-soft);color:var(--cc-amber-ink);font:600 .6875rem/1.3 var(--cc-mono);white-space:nowrap}
+.cc-add summary{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:12px;border:1px dashed var(--cc-line-strong);
+  color:var(--cc-link);font-weight:700;font-size:.875rem;cursor:pointer;list-style:none}
+.cc-add summary::-webkit-details-marker{display:none}
+.cc-add summary:hover{border-color:var(--cc-fill);background:var(--cc-raised)}
+.cc-add-form{display:flex;gap:8px;margin:10px 0 6px}
+.cc-add-form input{flex:1;min-width:0;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--cc-line-strong);background:var(--cc-surface);
+  color:var(--cc-ink);font:500 .9375rem var(--cc-sans);box-sizing:border-box}
+.cc-level{padding-top:14px;border-top:1px solid var(--cc-line)}
+.cc-level p{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.875rem}
+.cc-level p.cc-label{margin-bottom:6px}
+.cc-level-name{font:600 1rem/1.3 var(--cc-sans);color:var(--cc-ink)}
+.cc-xp{color:var(--cc-muted);font:500 .8125rem var(--cc-mono);font-variant-numeric:tabular-nums}
+.cc-xp-bar{height:8px;margin:10px 0 6px;border-radius:999px;background:var(--cc-rail);overflow:hidden}
+.cc-xp-bar span{display:block;height:100%;border-radius:inherit;background:var(--cc-fill);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.cc-next{color:var(--cc-muted);font-family:var(--cc-mono);font-size:.75rem!important}
+.cc-streak{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 12px;border-radius:var(--radius-pill);
+  background:var(--cc-raised);color:var(--cc-muted);font-size:.8125rem;font-weight:700}
+.cc-streak.is-on{background:var(--cc-amber-soft);color:var(--cc-amber-ink)}
 
 /* Trend chart (the GPA page's chart, in emerald and brass here). */
 .cc-trend{--chart-1:#10B981;--chart-2:#C99A3C}
@@ -96,31 +199,12 @@
 .cc-heat-days,.cc-heat{display:grid;grid-template-columns:repeat(7,26px);gap:6px;margin:0;padding:0;list-style:none}
 .cc-heat-days{margin-top:12px;color:var(--color-text-muted);font-size:.6875rem;font-weight:700;text-align:center}
 .cc-heat{margin:6px 0 12px}
-.cc-heat li{width:26px;height:26px;border-radius:6px;background:var(--color-surface-raised);border:1px solid var(--glass-line)}
+.cc-heat li{width:26px;height:26px;border-radius:6px;background:var(--cc-rail);border:1px solid var(--cc-line)}
 .cc-heat li.is-active{background:#10B981;border-color:#059669}
 .cc-heat li.is-today{outline:2px solid var(--color-brass);outline-offset:1px}
 .cc-heat-legend{display:flex;align-items:center;gap:6px;margin:0;color:var(--color-text-muted);font-size:.75rem}
-.cc-heat-swatch{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--color-surface-raised);border:1px solid var(--glass-line)}
+.cc-heat-swatch{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--cc-rail);border:1px solid var(--cc-line)}
 .cc-heat-swatch.is-active{margin-left:8px;background:#10B981;border-color:#059669}
-
-/* Today's mission: square checkboxes and the XP each step can still earn. */
-.cc-mission{display:flex;align-items:center;gap:14px;margin-bottom:12px}
-.cc-ring{position:relative;flex:none;width:56px;height:56px}
-.cc-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.cc-ring circle{fill:none;stroke-width:5}
-.cc-ring-track{stroke:var(--color-surface-raised)}
-.cc-ring-fill{stroke:var(--color-brass);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--ring));transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
-.cc-ring span{position:absolute;inset:0;display:grid;place-items:center;font:700 .875rem var(--font-ui);font-variant-numeric:tabular-nums}
-.cc-mission-title{margin:0 0 2px!important}
-.cc-mission-note{margin:0;color:var(--color-text-muted);font-size:.8125rem}
-.cc-steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.cc-step{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
-.cc-tick{width:22px;height:22px;border-radius:6px;border:2px solid var(--color-border-control);background:var(--color-surface);position:relative}
-.cc-step.is-done .cc-tick{background:var(--color-primary);border-color:var(--color-primary)}
-.cc-step.is-done .cc-tick::after{content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid var(--color-on-primary);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
-.cc-step a span{font-size:.75rem;color:var(--color-text-muted)}
-.cc-step.is-done a strong{text-decoration:line-through;color:var(--color-text-muted)}
-.cc-xp-pill{padding:3px 8px;border-radius:var(--radius-pill);background:var(--color-brass-soft);color:var(--color-brass-text);font-size:.6875rem;font-weight:800;white-space:nowrap}
 
 /* Due this week: urgency pills. */
 .cc-due-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -133,29 +217,23 @@
 .cc-pill.tone-soon{background:var(--color-info-bg);color:var(--color-info-text)}
 .cc-pill.tone-later{background:var(--color-surface-raised);color:var(--color-text-muted)}
 
-/* Links inside the bento: compact rows rather than the site-wide pill links. */
-.main-content .command-centre .cc-step a{display:grid;justify-content:stretch;gap:1px;min-height:44px;margin:0;padding:8px 10px;border-radius:12px;
-  border:1px solid var(--glass-line);background:var(--color-surface);color:var(--color-text);font-weight:inherit;line-height:1.3;transform:none}
-.main-content .command-centre .cc-step a:hover{border-color:var(--color-primary);background:var(--color-active-bg)}
-.main-content .command-centre .cc-due-list a{justify-content:flex-start;min-height:40px;padding:6px 12px;text-align:left}
-/* Links inside a sentence here (the next-class plan, overdue work) stay pill buttons, like every other
-   dashboard link, rather than the underlined prose links used on reading pages. */
+/* Links inside sentences here (class bands, overdue work) stay pill buttons, like every other dashboard link. */
 .main-content .command-centre .ladder-next a,.main-content .command-centre .cc-due-overdue a{display:inline-flex;align-items:center;min-height:40px;
   margin:6px 0 0;padding:6px 14px;border-radius:var(--radius-pill);border:1px solid var(--tint-1-edge);background:var(--color-active-bg);
   color:var(--color-active-text);font-weight:700;text-decoration:none}
 .main-content .command-centre .ladder-next a:hover,.main-content .command-centre .cc-due-overdue a:hover{border-color:var(--color-primary);
   text-decoration:none}
 .main-content .command-centre .cc-due-overdue a{margin:0}
+.main-content .command-centre .cc-due-list a{justify-content:flex-start;min-height:40px;padding:6px 12px;text-align:left}
 
 /* Tap feedback and the entrance of the ring and bars. */
 @media (prefers-reduced-motion:no-preference){
-  .cc-chip:active,.cc-step a:active,.cc-cta:active,.button:active{transform:scale(.97)}
+  .cc-chip:active,.cc-step a:active,.cc-check:active,.cc-cta:active,.cc-btn:active,.button:active{transform:scale(.97)}
   .ucc-motion .cc-ring-fill{animation:cc-ring-in 1s cubic-bezier(.2,.8,.2,1) both .2s}
   @keyframes cc-ring-in{from{stroke-dashoffset:100}}
   .ucc-motion .cc-xp-bar span{animation:cc-xp-in 1s cubic-bezier(.2,.8,.2,1) both .35s}
   @keyframes cc-xp-in{from{width:0}}
 }
-@media print{.cc-card{backdrop-filter:none;box-shadow:none}}
 @media (forced-colors:active){.cc-heat li.is-active{forced-color-adjust:none}}
 
 /* Celebration (command.js). */
@@ -234,5 +312,37 @@
   .dashboard>:is(.dashboard-today,.dashboard-study,.dashboard-ai,.dashboard-semester){grid-column:auto}
   .dashboard>.dashboard-semester{grid-template-columns:1fr}
 }
-@media print{.dashboard{display:block}.dashboard-quick-actions,.cc-side{backdrop-filter:none;box-shadow:none}}
-@media (forced-colors:active){.dashboard-quick-actions,.cc-side{backdrop-filter:none}}
+@media print{.dashboard{display:block}.dashboard-quick-actions{backdrop-filter:none;box-shadow:none}}
+@media (forced-colors:active){.dashboard-quick-actions{backdrop-filter:none}}
+
+/* Study streak flame (owner's choice): drawn from icons/flame.svg (a CSS mask, so no <svg> on the
+   page), with a lighter core. It flickers, and every 10 days of the streak it grows bigger, burns
+   faster and changes colour: amber (1-9 days), orange (10-19), red (20-29), magenta (30-39), blue
+   (40+, the hottest). Decoration only (aria-hidden); the streak is always said in words. */
+.streak-fire{--fire:#F59E0B;--core:#FDE68A;--size:1.15em;--speed:1.7s;--amp:1;--glow:0px;
+  position:relative;display:inline-block;flex:none;width:var(--size);height:var(--size);vertical-align:-.2em;
+  filter:drop-shadow(0 0 var(--glow) var(--fire))}
+.streak-fire::before,.streak-fire::after{content:"";position:absolute;inset:0;-webkit-mask:url(icons/flame.svg) center bottom/contain no-repeat;
+  mask:url(icons/flame.svg) center bottom/contain no-repeat;transform-origin:50% 92%}
+.streak-fire::before{background:var(--fire)}
+.streak-fire::after{inset:38% 26% 2%;background:var(--core)}
+.streak-fire.tier-2{--fire:#F97316;--core:#FED7AA;--size:1.35em;--speed:1.35s;--amp:1.4;--glow:3px}
+.streak-fire.tier-3{--fire:#EF4444;--core:#FDBA74;--size:1.55em;--speed:1.05s;--amp:1.8;--glow:5px}
+.streak-fire.tier-4{--fire:#D946EF;--core:#FBCFE8;--size:1.75em;--speed:.85s;--amp:2.2;--glow:7px}
+.streak-fire.tier-5{--fire:#3B82F6;--core:#E0F2FE;--size:1.95em;--speed:.7s;--amp:2.6;--glow:9px}
+.cc-streak.is-on .streak-fire{font-size:1rem}
+.study-streak .streak-fire{font-size:2rem}
+@media (prefers-reduced-motion:no-preference){
+  .streak-fire::before{animation:fire-flicker var(--speed) ease-in-out infinite}
+  .streak-fire::after{animation:fire-core calc(var(--speed) * .8) ease-in-out infinite}
+}
+@keyframes fire-flicker{
+  0%,100%{transform:scale(1) rotate(calc(-2deg * var(--amp)))}
+  25%{transform:scale(calc(1 + .04 * var(--amp)),calc(1 - .03 * var(--amp))) rotate(calc(2deg * var(--amp)))}
+  50%{transform:scale(calc(1 - .02 * var(--amp)),calc(1 + .05 * var(--amp))) rotate(calc(-1deg * var(--amp)))}
+  75%{transform:scale(calc(1 + .03 * var(--amp)),calc(1 - .02 * var(--amp))) rotate(calc(3deg * var(--amp)))}}
+@keyframes fire-core{
+  0%,100%{transform:scale(1) translateY(0)}
+  40%{transform:scale(calc(1 - .06 * var(--amp)),calc(1 + .08 * var(--amp))) translateY(calc(-3% * var(--amp)))}
+  70%{transform:scale(calc(1 + .05 * var(--amp)),calc(1 - .04 * var(--amp)))}}
+@media (forced-colors:active){.streak-fire::before{background:CanvasText}.streak-fire::after{background:Canvas}}

@@ -17,7 +17,8 @@ from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 from .models import (GRADING_SCALES, AI_ERROR_CATEGORIES, AI_MODEL_PATTERN, MAX_AI_RESULT_BYTES, Assignment, ClassSession, Course, MaterialFile, MaterialText,
                      Semester, StudentProfile, StudyAiRequest, StudyAiResult, StudyMaterial, StudyPlan, StudyTopic,
-                     MAX_MISTAKES_PER_STUDENT, MAX_QUIZ_QUESTION_INDEX, QuizMistake)
+                     MAX_MISTAKES_PER_STUDENT, MAX_QUIZ_QUESTION_INDEX, QuizMistake,
+                     DailyTask, MAX_DAILY_TASKS, MAX_DAILY_TASK_CHARACTERS, DAILY_TASK_KEEP_DAYS)
 from .ownership import database_alias, require_identity, student_transaction
 
 
@@ -712,6 +713,61 @@ class Mistakes:
 
 
 mistakes = Mistakes()
+
+
+class DailyTaskLimit(Exception):
+    def __init__(self):
+        super().__init__(f"You can add up to {MAX_DAILY_TASKS} tasks a day.")
+
+
+def clean_task_title(value):
+    """A daily task title: one line of 1 to 120 visible characters, no control characters."""
+    if not isinstance(value, str):
+        raise InvalidRecord()
+    title = " ".join(value.split())
+    if not title or len(title) > MAX_DAILY_TASK_CHARACTERS or not title.isprintable():
+        raise InvalidRecord()
+    return title
+
+
+class DailyTasks:
+    """Daily tasks (owner's choice): short to-do items a student adds to Today's mission. Each
+    belongs to one calendar day; they can be ticked, unticked or removed, and tasks older than
+    DAILY_TASK_KEEP_DAYS days are removed when the student adds a new one."""
+
+    def _tasks(self, owner):
+        return DailyTask.objects.using(database_alias()).filter(owner_id=owner)
+
+    def add(self, identity, title, today):
+        title = clean_task_title(title)
+        with student_transaction(identity):
+            owner = require_identity(identity)
+            # One student's adds are serialised, so the daily limit cannot be passed by racing requests.
+            with connections[database_alias()].cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", ["ucc-daily-tasks:" + str(owner)])
+            mine = self._tasks(owner)
+            mine.filter(day__lt=today - timedelta(days=DAILY_TASK_KEEP_DAYS)).delete()
+            if mine.filter(day=today).count() >= MAX_DAILY_TASKS:
+                raise DailyTaskLimit()
+            return DailyTask.objects.using(database_alias()).create(owner_id=owner, day=today, title=title)
+
+    def set_done(self, identity, identifier, done):
+        if type(done) is not bool:
+            raise InvalidRecord()
+        with student_transaction(identity):
+            changed = self._tasks(require_identity(identity)).filter(pk=record_id(identifier)).update(
+                done=done, updated_at=timezone.now())
+            if not changed:
+                raise RecordNotFound()
+
+    def remove(self, identity, identifier):
+        with student_transaction(identity):
+            deleted, _ = self._tasks(require_identity(identity)).filter(pk=record_id(identifier)).delete()
+            if not deleted:
+                raise RecordNotFound()
+
+
+daily_tasks = DailyTasks()
 
 
 def delete_account(identity):

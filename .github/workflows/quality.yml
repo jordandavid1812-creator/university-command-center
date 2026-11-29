@@ -199,6 +199,7 @@ jobs:
       - run: python tools/test_content_security_browser.py -v
       - run: python tools/test_share_cards_browser.py -v
       - run: python tools/test_command_centre_browser.py -v
+      - run: python tools/test_cgpa_scale_browser.py -v
 
   server-package:
     runs-on: ubuntu-latest

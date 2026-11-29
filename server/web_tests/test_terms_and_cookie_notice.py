@@ -95,4 +95,4 @@ class CookieNoticeTests(WebsiteCase):
         page = self.client.get(reverse('accounts:privacy'))
         self.assertContains(page, '<h2 id="cookies">Cookies</h2>', html=False)
         self.assertContains(page, '<code>ucc_cookie_ok</code>', html=False)
-        self.assertContains(page, 'Last updated 23 November 2026')
+        self.assertContains(page, 'Last updated 29 November 2026')
