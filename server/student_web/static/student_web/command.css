@@ -145,7 +145,12 @@
 
 /* Command Centre: emerald glass with a light rim. */
 .command-centre{background-color:#0B2F27;border:1px solid rgb(110 231 183 / 22%);box-shadow:inset 0 1px 0 rgb(167 243 208 / 18%),0 18px 44px rgb(6 78 59 / 24%)}
-.cc-side{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top-color:rgb(167 243 208 / 26%)}
+.cc-side{border-top-color:rgb(167 243 208 / 26%)}
+/* Layout guards: the dashboard grid, the Command Centre and both of its columns always shrink to the space
+   they are given, so nothing can run past the right edge on a laptop (whatever the zoom or font).
+   The side panel has no backdrop blur: over this smooth gradient it showed nothing, and blur layers
+   can draw text twice on some graphics drivers. */
+.dashboard,.command-centre,.command-centre>.cc-standing,.command-centre>.cc-side{box-sizing:border-box;max-width:100%;min-width:0}
 
 /* Overdue banner: amber glass edge, same radius as the cards. */
 .dashboard-attention{border-radius:var(--radius-card);box-shadow:var(--glass-shadow)}
