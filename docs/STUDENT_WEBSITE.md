@@ -689,13 +689,20 @@ Owner's choice, to help UniCommand spread by word of mouth. A student can share 
 How it works (`frontend/src/share.ts`, compiled to `share.js` and loaded by `site.js`):
 
 - The 1080 × 1920 picture (story size, for WhatsApp status) is drawn in the student's own browser on a canvas.
-  It shows only the number, the UniCommand name and the site address. No name, username, course or school.
+  It shows only the numbers, the UniCommand name and the site address. No name, username, course or school.
+- Look (owner's choice): a deep-emerald gradient (`#064E3B` to `#022C22`) with a faint grid, soft glows and rings;
+  the big number in bold tabular figures (shrunk to fit, so "4.67 / 5.00" never runs off the edge); a frosted-glass
+  panel with a progress bar and two figures (streak: next 10-day milestone, current and best; CGPA: road to the top
+  of the scale, scale and points to go; quiz: accuracy, correct and questions); the UniCommand mark and
+  `unicommand.com.ng` at the bottom. It is laid out on a 540 × 960 grid and drawn at 2x (retina), so the PNG stays a
+  sharp 1080 × 1920. It uses the site's own Plus Jakarta Sans when the page has it (waiting at most 0.4 s, from this
+  site only), otherwise the phone's system font. No images are loaded.
 - On phones it opens the phone's own share sheet (Web Share). Where there is none, the picture is saved as a download.
 - Nothing is stored and nothing is sent to UniCommand: the script makes no network requests and uses no browser storage.
   The buttons carry only numbers already shown on the page.
 - Without JavaScript the buttons stay hidden. `ai.js` announces a finished quiz with a `ucc:quiz-finished` event.
 
-Tests: `web_tests/test_share_cards.py` and `tools/test_share_cards_browser.py` (share sheet, download fallback, PNG size, quiz).
+Tests: `web_tests/test_share_cards.py` and `tools/test_share_cards_browser.py` (share sheet, download fallback, PNG size, quiz), plus `tools/test_share_card_look_browser.py` (colours, fit, panel and watermark).
 
 ## Emerald & Brass (premium look)
 
