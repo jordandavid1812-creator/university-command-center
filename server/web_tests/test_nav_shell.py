@@ -67,7 +67,8 @@ class TopBarTests(WebsiteCase):
         self.assertIn(f'action="{reverse("student_web:display-preference")}?next=/courses/"', html)
         self.assertIn('role="group" aria-label="Display mode"', html)
         self.assertIn('value="system" aria-pressed="true"', html)  # System is the default
-        self.assertEqual(html.count('aria-pressed="true"'), 1)
+        bar = html[html.index('<form class="theme-switch topbar-tool"'):]
+        self.assertEqual(bar[:bar.index('</form>')].count('aria-pressed="true"'), 1)
 
     def test_search_from_the_top_bar_reaches_note_search(self):
         self.login()
@@ -102,3 +103,31 @@ class DockTests(WebsiteCase):
         self.assertIn('<span>Grades</span><span class="sr-only"> (current page)</span>', bar)
         self.assertEqual(bar.count('(current page)'), 1)
         self.assertNotIn('aria-current', bar)
+
+
+class DrawerTests(WebsiteCase):
+    def page(self):
+        self.login()
+        return self.client_a.get(reverse('student_web:course-list')).content.decode()
+
+    def test_hamburger_is_the_first_control_in_the_header_and_no_menu_strip_remains(self):
+        html = self.page()
+        header = topbar(html)
+        self.assertTrue(header.startswith('<header class="topbar"><details class="mobile-nav"><summary aria-controls="mobile-drawer">'))
+        self.assertIn('<span class="sr-only" data-menu-label>Menu</span>', header)
+        self.assertEqual(html.count('<details class="mobile-nav">'), 1)  # only the one in the header
+        self.assertNotIn('aria-expanded', header)  # set by app.js; without it the browser reports the state itself
+
+    def test_drawer_lists_every_page_in_groups_then_logout_then_display(self):
+        drawer = topbar(self.page())
+        drawer = drawer[drawer.index('<div class="drawer" id="mobile-drawer">'):]
+        nav = drawer[drawer.index('<nav aria-label="Mobile navigation">'):drawer.index('</nav>')]
+        self.assertEqual(re.findall(r'<a href="[^"]+"(?: aria-current="page")?>([^<]+)</a>', nav),
+                         ['Dashboard', 'GPA &amp; CGPA', 'What-If Predictor', 'Target CGPA Planner', 'Courses', 'Semesters',
+                          'Assignments', 'Timetable', 'Study planner', 'Mistake Bank', 'Materials', 'Search notes', 'Settings'])
+        self.assertEqual(re.findall(r'nav-group" aria-hidden="true">([^<]+)</p>', nav),
+                         ['Grades', 'Records', 'Planning', 'AI Study Hub', 'Account'])
+        self.assertLess(nav.index('Settings</a>'), nav.index('>Logout</button>'))
+        self.assertIn('<form class="theme-switch drawer-theme" method="post"', drawer)
+        self.assertLess(drawer.index('</nav>'), drawer.index('drawer-theme'))
+        self.assertIn('<p class="drawer-brand">', drawer)  # brand is text, not a link, so Tab goes straight to the pages

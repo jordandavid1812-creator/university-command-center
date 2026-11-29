@@ -747,6 +747,19 @@ because some historical browser fixtures inline only that sheet.
     follows `next` only for a path on this site; anything else still goes to Settings.
   - Below 1024px the greeting and switch are hidden. The search input is invisible but keeps a zero-width box (an
     account-page browser check measures every input), and it is not focusable.
+- **Phone and tablet drawer (below 1024px):** the old "Menu" strip under the header is gone. The same native
+  `<details class="mobile-nav">` now sits first in the top bar.
+  - Its `<summary>` is a 44px hamburger that turns into the close button (✕).
+  - When open, a 280px dark-emerald glass drawer slides in from the left (`position:fixed; inset:0 auto 0 0;
+    z-index:1000`) over a dimmed, blurred backdrop.
+  - Contents, in order: the brand (plain text, so Tab goes straight to the pages), every page in groups (Grades,
+    Records, Planning, AI Study Hub, Account), Logout, then the Display switch.
+  - It opens and closes without JavaScript. `app.js` adds `aria-expanded`, Escape (focus returns to the button),
+    closing on a tap on the backdrop, and a short slide-out (none when the device asks for less motion).
+  - Below 1024px the top bar has no blur, because a `backdrop-filter` would become the drawer's containing block.
+  - The display buttons in the drawer are text-only, so nothing loads in the background while the drawer is
+    closed (Chrome lays out closed `<details>` lazily).
+  - Labels kept for historical tests: "Dashboard" (the first link) and "Study planner".
 - **Phone and tablet dock (below 1024px):** a floating frosted-glass pill with Home, Grades, Study and Plan. The
   current tab is an emerald pill and is announced as "(current page)" with hidden text. `aria-current` stays only
   on the two main menus (the historical "exactly two" check).

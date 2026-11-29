@@ -34,23 +34,23 @@ def navigation(request):
     items = []
     if authenticated:
         search = reverse('student_web:material-search')
-        # (route, label, side, icon, group). "label" is used in the phone menu and the page title bar;
+        # (route, label, side, icon, group). "label" is used in the phone drawer and the page title bar;
         # "side" is the shorter name in the desktop sidebar. Links without an icon are indented under
-        # the link above them. A group caption is shown in the phone menu above the first link of each group.
+        # the link above them. A group caption is shown in the phone drawer above the first link of each group.
         for name, label, side, icon, group in (
             ('dashboard', 'Dashboard', 'Command Centre', 'home', ''),
-            ('overview', 'GPA & CGPA', 'GPA & Planner', 'grades', 'Results'),
-            ('predictor', 'GPA Predictor', 'GPA Predictor', '', 'Results'),
-            ('planner', 'Target CGPA Planner', 'Target CGPA Planner', '', 'Results'),
+            ('overview', 'GPA & CGPA', 'GPA & Planner', 'grades', 'Grades'),
+            ('predictor', 'What-If Predictor', 'What-If Predictor', '', 'Grades'),
+            ('planner', 'Target CGPA Planner', 'Target CGPA Planner', '', 'Grades'),
             ('course-list', 'Courses', 'Courses', 'courses', 'Records'),
             ('semester-list', 'Semesters', 'Semesters', '', 'Records'),
             ('assignment-list', 'Assignments', 'Assignments', '', 'Records'),
             ('timetable', 'Timetable', 'Timetable', 'plan', 'Planning'),
             ('study-plans', 'Study planner', 'Study planner', '', 'Planning'),
-            ('mistakes', 'Mistake bank', 'AI Study Hub', 'ai', 'Study'),
-            ('material-list', 'Study materials', 'Materials', 'materials', 'Study'),
-            ('material-search', 'Search notes', 'Search notes', '', 'Study'),
-            ('settings', 'Account settings', 'Settings', 'settings', 'Account'),
+            ('mistakes', 'Mistake Bank', 'AI Study Hub', 'ai', 'AI Study Hub'),
+            ('material-list', 'Materials', 'Materials', 'materials', 'AI Study Hub'),
+            ('material-search', 'Search notes', 'Search notes', '', 'AI Study Hub'),
+            ('settings', 'Settings', 'Settings', 'settings', 'Account'),
         ):
             url = reverse('student_web:' + name)
             active = request.path == url if name == 'dashboard' else request.path.startswith(url)
@@ -72,7 +72,7 @@ def navigation(request):
     by_label = {item['label']: item for item in items}
     tabbar = [{**by_label[label], 'tab': tab, 'icon': icon} for label, tab, icon in (
         ('Dashboard', 'Home', 'home'), ('GPA & CGPA', 'Grades', 'grades'),
-        ('Study materials', 'Study', 'study'), ('Study planner', 'Plan', 'plan')) if label in by_label]
+        ('Materials', 'Study', 'study'), ('Study planner', 'Plan', 'plan')) if label in by_label]
     return {'website_enabled': enabled, 'workspace_authenticated': authenticated,
             'navigation': items, 'tabbar': tabbar,
             'page_section': next((item['label'] for item in items if item['active']), ''),
