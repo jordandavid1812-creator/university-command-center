@@ -798,18 +798,24 @@ It is still the `[data-cc]` root, so `command.js` finds the "what if" picker and
 
 Tests: `web_tests/test_bento.py`.
 
-## Dashboard in the glass style
+## Dashboard surfaces
 
 Owner's choice. The rules live at the end of `command.css`, which loads only on the dashboard and has no size
 budget (`dashboard.css` is held at the site.css + dashboard.css 30,000-byte cap, so it is unchanged).
 
-- Soft emerald glows sit behind the dashboard on `.dashboard::before`. They are not a page background, because
-  the contrast checks blend real colours and refuse gradients behind text. Dark values are in `theme-dark.css`.
-- The welcome header uses the shared glass (`--glass-1`). The blur is still inside the original
-  `@supports(backdrop-filter:blur(1px))` block, so browsers without it get the solid white fallback the
-  dashboard test expects.
-- The Command Centre gets an emerald glass rim and a solid `#0B2F27` base under its gradient, so the text never
-  sits on white if the gradient is not drawn. Its side panel is frosted.
+- **Flat surfaces (owner's choice, replaces the earlier glow and glass hero).** There is no gradient anywhere on
+  the dashboard: no glow behind it, a solid forest CGPA card (`#0B2F27`, 1px `#2C3E35` line) and a solid
+  celebration card.
+- **Welcome hero:** a flat `--color-surface` card with a 1px `--hero-line` border, 16px radius and 24px/32px
+  padding. The blur is switched off inside the original `@supports` block, so the white fallback the dashboard
+  test checks still holds.
+  - The eyebrow is uppercase with wide tracking in mint. The serif greeting is 30px/36px, weight 400. The
+    subtitle has relaxed line height and a 28rem maximum width.
+  - Buttons are compact (40px, 14px medium) and never wrap: "+" then "Add assignment" (mint `#86E3B7`, dark
+    text), and "View GPA overview" then "→" (transparent, 1px mint line). The glyphs are `aria-hidden`, so the
+    accessible names do not change. On very narrow phones the buttons stack and the text shrinks slightly.
+- **Top bar:** a flat surface with a 1px line, and the username is a compact pill with a 1px border. Dark values
+  (`--hero-line`, `--hero-cta-line`, `--chip-line`) are in `theme-dark.css`.
 - The CGPA card shows frosted stat tiles, and quick actions sit in a glass tray.
 - **Bento layout from 1200px wide:** "Today's classes" sits beside "Today's study", and "AI study tools" beside
   "Selected semester"; everything else keeps the full width. Narrower screens keep one column. Nothing scrolls

@@ -20,8 +20,7 @@
 
 /* 1. CGPA: deep emerald, the one bold card. */
 .cc-kpi-cgpa{color:#F3F7F5;background-color:#0B2F27;
-  background-image:radial-gradient(120% 90% at 100% 0%,#1C6B55 0%,transparent 55%),linear-gradient(160deg,#0E3B31,#0B2F27);
-  border-color:rgb(110 231 183 / 22%);box-shadow:inset 0 1px 0 rgb(167 243 208 / 18%),0 18px 44px rgb(6 78 59 / 24%)}
+  background-image:none;border:1px solid #2C3E35;box-shadow:none}
 .cc-kpi-cgpa .cc-label{color:#BFD3CB}
 .cc-scale{padding:3px 10px;border-radius:var(--radius-pill);background:rgb(255 255 255 / 10%);border:1px solid rgb(255 255 255 / 18%);color:#F3F7F5;font-size:.75rem;font-weight:700}
 .cc-cgpa{margin:6px 0 4px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -163,7 +162,7 @@
 .cc-celebrate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;background:rgb(6 26 21 / 72%)}
 .cc-celebrate canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .cc-celebrate-card{position:relative;max-width:22rem;padding:30px 26px 24px;border-radius:24px;text-align:center;color:#F3F7F5;
-  background:linear-gradient(160deg,#12694F,#0E3B31);box-shadow:0 30px 80px rgb(0 0 0 / 45%)}
+  background:#0E3B31;border:1px solid #2C3E35;box-shadow:0 30px 80px rgb(0 0 0 / 45%)}
 .cc-celebrate-card .cc-medal{font-size:3rem;line-height:1}
 .cc-celebrate-card h2{margin:12px 0 6px;font:600 1.75rem/1.15 var(--font-display);color:#fff}
 .cc-celebrate-card p{margin:0 0 20px;color:#D2E2DB}
@@ -184,20 +183,31 @@
 .qs-row input,.qs-row select{width:100%;min-height:48px}
 
 
-/* ---------- Dashboard in the glass style (tokens in brand.css, dark values in theme-dark.css) ----------
-   Soft emerald glows sit behind the dashboard on a pseudo-element, so every card's glass has something
-   to blur while the page itself keeps a plain colour (the contrast checks blend real colours). */
-.dashboard{--aurora-a:rgb(52 211 153 / 18%);--aurora-b:rgb(5 150 105 / 12%);--aurora-c:rgb(201 154 60 / 9%);
-  --dashboard-glass:var(--glass-1);position:relative;isolation:isolate}
-.dashboard::before{content:"";position:absolute;inset:-24px -12px 0;z-index:-1;pointer-events:none;
-  background:radial-gradient(38rem 26rem at 92% 0%,var(--aurora-a),transparent 70%),
-    radial-gradient(34rem 24rem at 0% 22%,var(--aurora-b),transparent 70%),
-    radial-gradient(30rem 22rem at 70% 58%,var(--aurora-c),transparent 70%),
-    radial-gradient(34rem 24rem at 10% 88%,var(--aurora-a),transparent 70%)}
+/* ---------- Dashboard cards (tokens in brand.css, dark values in theme-dark.css) ----------
+   Flat colours only (owner's choice): no gradients behind or on the cards. */
+.dashboard{--dashboard-glass:var(--color-surface);position:relative;isolation:isolate}
 
-/* Welcome header: the same frosted glass as the cards. */
-.dashboard .dashboard-welcome{border-color:var(--glass-line);border-top-color:var(--glass-top);border-radius:var(--radius-card);box-shadow:var(--glass-shadow)}
-@supports(backdrop-filter:blur(1px)){.dashboard .dashboard-welcome{backdrop-filter:var(--glass-blur)}}
+
+/* Welcome hero (owner's choice): a flat solid surface with a 1px border; no gradient, no blur, no shadow. */
+.dashboard .dashboard-welcome{background:var(--color-surface);border:1px solid var(--hero-line);border-radius:16px;box-shadow:none;padding:24px}
+@media (min-width:768px){.dashboard .dashboard-welcome{padding:32px}}
+@supports(backdrop-filter:blur(1px)){.dashboard .dashboard-welcome{backdrop-filter:none}}
+.dashboard-welcome .eyebrow{margin:0 0 8px;color:var(--color-primary);font-size:.75rem;font-weight:600;
+  text-transform:uppercase!important;letter-spacing:.1em!important}
+.dashboard-welcome h1{margin:0;font:400 1.875rem/1.15 var(--font-display);letter-spacing:-.02em}
+@media (min-width:768px){.dashboard-welcome h1{font-size:2.25rem}}
+.dashboard-welcome h1+p{margin:8px 0 0;max-width:28rem;color:var(--color-text-muted);font-size:1rem;line-height:1.625}
+.dashboard-welcome .action-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.main-content .dashboard-welcome .hero-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:10px 20px;
+  border-radius:12px;font-size:.875rem;font-weight:500;line-height:1.25;white-space:nowrap;box-shadow:none}
+.main-content .dashboard-welcome .hero-cta:not(.secondary){background:#86E3B7;border:1px solid #86E3B7;color:#053B2D}
+.main-content .dashboard-welcome .hero-cta:not(.secondary):hover{background:#A7EDCB;border-color:#A7EDCB;color:#053B2D}
+.main-content .dashboard-welcome .hero-cta.secondary{background:transparent;border:1px solid var(--hero-cta-line);color:var(--color-text)}
+.main-content .dashboard-welcome .hero-cta.secondary:hover{border-color:var(--color-primary);background:transparent}
+.hero-icon{font-size:1rem;font-weight:700;line-height:1}
+.main-content .dashboard-welcome .button.hero-cta,.main-content .dashboard-welcome .button.hero-cta:hover{box-shadow:none}
+/* Very narrow phones: slightly smaller buttons, still one line each (they stack if both do not fit). */
+@media (max-width:360px){.main-content .dashboard-welcome .hero-cta{padding:9px 14px;font-size:.8125rem}}
 
 /* Layout guards: the dashboard grid, the Command Centre and every bento cell always shrink to the space
    they are given, so nothing can run past the right edge on a laptop (whatever the zoom or font).
@@ -224,5 +234,5 @@
   .dashboard>:is(.dashboard-today,.dashboard-study,.dashboard-ai,.dashboard-semester){grid-column:auto}
   .dashboard>.dashboard-semester{grid-template-columns:1fr}
 }
-@media print{.dashboard::before{display:none}.dashboard{display:block}.dashboard-quick-actions,.cc-side{backdrop-filter:none;box-shadow:none}}
-@media (forced-colors:active){.dashboard::before{display:none}.dashboard-quick-actions,.cc-side{backdrop-filter:none}}
+@media print{.dashboard{display:block}.dashboard-quick-actions,.cc-side{backdrop-filter:none;box-shadow:none}}
+@media (forced-colors:active){.dashboard-quick-actions,.cc-side{backdrop-filter:none}}

@@ -12,10 +12,10 @@
       <p>Your actual results and the work ahead, in one place.</p>
     </div>
     <div class="action-row">
-      {% if courses %}<a class="button" href="{% url 'student_web:assignment-create' %}">Add assignment</a>
-      {% elif semesters %}<a class="button" href="{% url 'student_web:course-create' %}">Add course</a>
-      {% else %}<a class="button" href="{% url 'student_web:semester-create' %}">Create your first semester</a>{% endif %}
-      <a class="button secondary" href="{% url 'student_web:overview' %}">View GPA overview</a>
+      {% if courses %}<a class="button hero-cta" href="{% url 'student_web:assignment-create' %}"><span class="hero-icon" aria-hidden="true">+</span>Add assignment</a>
+      {% elif semesters %}<a class="button hero-cta" href="{% url 'student_web:course-create' %}"><span class="hero-icon" aria-hidden="true">+</span>Add course</a>
+      {% else %}<a class="button hero-cta" href="{% url 'student_web:semester-create' %}"><span class="hero-icon" aria-hidden="true">+</span>Create your first semester</a>{% endif %}
+      <a class="button secondary hero-cta" href="{% url 'student_web:overview' %}">View GPA overview<span class="hero-icon" aria-hidden="true">→</span></a>
     </div>
     {% if not semesters and not courses %}<p class="dashboard-onboarding"><strong>Start with one semester.</strong> Add courses and deadlines next. Ungraded courses are never counted as F.</p>
     {% elif not courses %}<p class="dashboard-onboarding">Your semester is ready. Add a course before creating assignments.</p>{% endif %}
