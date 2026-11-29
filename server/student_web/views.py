@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from datetime import timedelta
 from functools import wraps
 from django.contrib import messages
 from django.db import DatabaseError, transaction
@@ -183,6 +184,11 @@ def edit_form(kind, request, identity, record):
         kwargs['policy'] = data.scale_of(profile.grading_scale if profile else 'five')[0]
     elif kind in ('assignment', 'session'):
         kwargs['courses'] = queries.options(identity, 'course')
+    if kind == 'session' and not record and request.method == 'GET' and request.GET:
+        # "Schedule a study block" on a free study window: the day, times and type are filled in.
+        prefill = forms.StudySessionPrefill(request.GET)
+        if prefill.is_valid():
+            initial.update(prefill.cleaned_data)
     form = form_type(request.POST if request.method == 'POST' else None, **kwargs)
     if record:
         forms.versioned(form)
@@ -390,10 +396,21 @@ def study_topic_delete(request, identity, identifier):
 
 @protected()
 def timetable(request, identity):
-    """The student's weekly classes, Monday to Sunday, with today highlighted."""
-    days, clashes = data.timetable_days(queries.timetable(identity))
+    """The student's week (owner's choice): a day view (a 7-day strip, then the day's classes and study
+    blocks on a timeline with free study windows and that day's study-plan topics) and the week grid.
+    ?day=0-6 picks the day (today by default) and ?view=week shows the grid; both are plain links,
+    so the page works without JavaScript."""
+    today = timezone.localdate()
+    choice = forms.TimetableViewForm(request.GET)
+    if not choice.is_valid():
+        return error_page(request, 'Choose a day', 'Choose a day of the week from the day strip.', 400)
+    selected = choice.cleaned_data['day'] if choice.cleaned_data['day'] is not None else today.weekday()
+    view = choice.cleaned_data['view'] or 'day'
+    classes, topics = queries.timetable_week(identity, today - timedelta(days=today.weekday()))
+    days, clashes = data.timetable_days(classes)
     return render(request, 'student_web/timetable.html', {'days': days, 'clashes': clashes,
-                  'today': timezone.localdate().weekday(), 'has_classes': any(day['classes'] for day in days)})
+                  'today': today.weekday(), 'has_classes': any(day['classes'] for day in days),
+                  'view': view, 'selected_day': selected, 'week': data.week_view(days, today, selected, topics)})
 
 
 @protected()

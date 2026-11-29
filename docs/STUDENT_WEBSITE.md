@@ -883,6 +883,31 @@ columns) beside Today's mission and the rank (4 of 12). Flat surfaces only; colo
 
 Tests: `web_tests/test_daily_tasks.py`, `security_tests/test_daily_task_rls.py`, `tools/test_cgpa_scale_browser.py`.
 
+## Timetable day view and study blocks
+
+Owner's choice.
+
+- **Day View** (the default): a Mon-Sun strip for this week (Lagos dates) with a solid emerald pill on the
+  chosen day (`?day=0-6`, today by default) and a dot on days with classes or topics. Below it, that day's
+  classes and study blocks on a vertical timeline (`data.day_timeline`): start and end times on the left;
+  cards on the right with the course code, type, course name, room and duration. Classes are emerald glass,
+  study blocks teal glass, and overlaps are marked.
+- **Free Study Windows:** a gap of an hour or more inside 08:00-18:00 (wider when a class starts earlier or
+  ends later) is a dashed card with "Schedule a study block". The link opens "Add class" with the day, times
+  and the Study block type filled in (`forms.StudySessionPrefill`; bad values are ignored). The student picks
+  the course and saves.
+- **Study plan topics** planned for that date (any plan) are listed under the timeline, linking to the plan.
+  `queries.timetable_week` reads the classes and this week's topics in one verified transaction.
+- **Week Grid:** the original weekly grid, unchanged, behind the Day View | Week Grid toggle (`?view=week`).
+- **Switching:** the strip and the toggle are plain links, so the page works without JavaScript.
+  `command.ts` switches days and views in place and keeps the address in step. The selected day and view
+  are said in words, not with `aria-current`.
+- **Study blocks** are timetable entries of the new kind `study` (academics.0033 widens the `class_kind_valid`
+  check). They use the same table, forced RLS, grants, backups, data export and account deletion as classes,
+  and show on the dashboard on their day like a class. The privacy notice says "classes and study blocks".
+
+Tests: `web_tests/test_timetable_day.py`, `tools/test_timetable_day_browser.py`.
+
 ## Courses, GPA Predictor and the class ladder
 
 Owner's choice. Layout and interactivity only: no calculation, model or saved data changed.
