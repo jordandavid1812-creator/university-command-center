@@ -11,6 +11,7 @@
 //   your account) and updates the ring, the steps and the XP in place. Any problem falls back to the
 //   ordinary form post. Adding a task is an ordinary form post.
 // - Timetable: the day strip and the Day View | Week Grid toggle switch in place.
+// - GPA Predictor: grade pills for ungraded courses move a sticky live simulated CGPA bar.
 // - Celebrations: finishing Today's mission, a new level or a streak milestone shows one short
 //   moment (confetti and a gentle vibration where supported). The browser remembers only which
 //   moments were shown (for example "mission-2026-11-27", "level-3"); never grades or names.
@@ -630,8 +631,68 @@ function setupTimetable() {
         remember('day');
     }));
 }
+/** GPA Predictor (predictor.html): tapping a grade for an ungraded course moves the live simulated
+    CGPA in the sticky bar, next to the saved CGPA, and says when it reaches a higher class. Saved
+    grades are never changed and nothing is sent; graded courses' picks only affect the server's
+    "selected courses" result. */
+function setupPredictor(form) {
+    const node = document.getElementById('ucc-predict');
+    const bar = form.querySelector('[data-live-bar]');
+    const sim = form.querySelector('[data-live-sim]');
+    const status = form.querySelector('[data-live-class]');
+    if (!node?.textContent || !bar || !sim || !status)
+        return;
+    let data;
+    try {
+        data = JSON.parse(node.textContent);
+    }
+    catch {
+        return;
+    }
+    const saved = data.units > 0 ? data.points / data.units : null;
+    const rank = (cgpa) => cgpa === null ? -1
+        : data.bands.filter((band) => cgpa + 1e-9 >= band.low).length; // how many class floors it clears
+    const savedRank = rank(saved);
+    bar.hidden = false;
+    const update = () => {
+        let points = data.points;
+        let units = data.units;
+        let picked = 0;
+        for (const [id, credit] of Object.entries(data.courses)) {
+            const choice = form.querySelector(`input[name="grade_${id}"]:checked`);
+            const value = choice?.value ? data.grades[choice.value] : undefined;
+            if (value === undefined)
+                continue;
+            points += value * credit;
+            units += credit;
+            picked += 1;
+        }
+        const cgpa = units > 0 ? points / units : null;
+        sim.textContent = cgpa === null ? '–' : cgpa.toFixed(2);
+        const band = cgpa === null ? null : classFor(cgpa, data.bands);
+        const up = picked > 0 && rank(cgpa) > savedRank;
+        const down = picked > 0 && rank(cgpa) < savedRank;
+        bar.classList.toggle('is-up', up);
+        bar.classList.toggle('is-down', down);
+        if (!picked)
+            status.textContent = 'Tap a grade above to see your CGPA move.';
+        else if (!data.bands.length)
+            status.textContent = `${picked} course${picked === 1 ? '' : 's'} included`;
+        else if (up && band)
+            status.textContent = `Up to ${band.name}!`;
+        else if (band)
+            status.textContent = down ? `Down to ${band.name}` : `Still ${band.name}`;
+        else
+            status.textContent = 'Below the Pass band';
+    };
+    form.addEventListener('change', update);
+    update();
+}
 function start() {
     setupTimetable();
+    const predictor = document.querySelector('form[data-predictor]');
+    if (predictor)
+        setupPredictor(predictor);
     const root = document.querySelector('[data-cc]');
     if (!root)
         return;

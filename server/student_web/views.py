@@ -114,14 +114,37 @@ def semester_list(request, identity):
     return render(request, 'student_web/semesters.html', page_context(page, request.GET))
 
 
+def semester_tabs(semesters, selected, keep=None):
+    """Pill tabs for the semester filter: "All semesters", then each saved semester under its own name,
+    in the student's saved order (free-text names never decide the order or group semesters). Each is a
+    plain link, so the tabs work without JavaScript; keep holds other filters to carry over."""
+    from django.http import QueryDict
+    def url(pk):
+        query = QueryDict(mutable=True)
+        if pk:
+            query['semester'] = pk
+        for key, value in (keep or {}).items():
+            if value:
+                query[key] = value
+        return '?' + query.urlencode() if query else '?'
+    tabs = [{'label': 'All semesters', 'url': url(''), 'active': not selected}]
+    tabs += [{'label': s.label, 'url': url(str(s.pk)), 'active': selected == str(s.pk)} for s in semesters]
+    return tabs
+
+
 @protected()
 def course_list(request, identity):
-    selector = forms.CourseFilter(request.GET, semesters=queries.options(identity, 'semester'))
+    semesters = queries.options(identity, 'semester')
+    selector = forms.CourseFilter(request.GET, semesters=semesters)
     if not selector.is_valid():
-        return render(request, 'student_web/courses.html', {'filter': selector}, status=400)
+        return render(request, 'student_web/courses.html', {'filter': selector,
+                      'tabs': semester_tabs(semesters, '')}, status=400)
+    selected = selector.cleaned_data['semester']
     page = queries.page(identity, 'course', number=selector.cleaned_data['page'] or 1,
-                        semester_id=selector.cleaned_data['semester'], search=selector.cleaned_data['q'])
-    return render(request, 'student_web/courses.html', {**page_context(page, request.GET), 'filter': selector})
+                        semester_id=selected, search=selector.cleaned_data['q'])
+    return render(request, 'student_web/courses.html', {**page_context(page, request.GET), 'filter': selector,
+                  'tabs': semester_tabs(semesters, selected, {'q': selector.cleaned_data['q']}),
+                  'all_semesters': not selected})
 
 
 @protected()
@@ -558,7 +581,8 @@ def predictor(request, identity):
     # GET only changes which courses are displayed; no hypothetical state is stored.
     selector = forms.SemesterFilter(request.GET, semesters=workspace['semesters'])
     if not selector.is_valid():
-        return render(request, 'student_web/predictor.html', {'filter': selector}, status=400)
+        return render(request, 'student_web/predictor.html', {'filter': selector,
+                      'tabs': semester_tabs(workspace['semesters'], '')}, status=400)
     selected = selector.cleaned_data['semester']
     available = [c for c in workspace['courses'] if not selected or str(c.semester_id) == selected]
     result = None
@@ -578,8 +602,22 @@ def predictor(request, identity):
             result = data.present(predicted_summary(records, grades, policy=workspace['policy']), workspace['labels'])
         else:
             status = 400
+    rows, live = [], None
+    if form:
+        # Ungraded courses first: their what-if grades also move the live simulated CGPA in the browser.
+        rows = sorted(({'course': c, 'field': form['grade_' + c.pk.hex], 'graded': bool(c.actual_grade)} for c in available),
+                      key=lambda row: row['graded'])
+        policy = workspace['policy']
+        bands, _ = _bands_of(workspace['profile'])
+        summary = workspace['summary']
+        live = {'points': float(summary['points']), 'units': float(summary['units']), 'max': float(policy.maximum),
+                'grades': {letter: float(value) for letter, value in policy.grade_points.items()},
+                'bands': [{'name': name, 'low': float(low)} for name, low in zip(CLASS_NAMES, bands)] if bands else [],
+                'courses': {c.pk.hex: float(c.credit_units) for c in available if not c.actual_grade}}
     return render(request, 'student_web/predictor.html', {'form': form, 'filter': selector, 'result': result,
-                  'note': note, 'available': available, 'scale': workspace['scale']}, status=status)
+                  'note': note, 'available': available, 'scale': workspace['scale'], 'rows': rows, 'live': live,
+                  'tabs': semester_tabs(workspace['semesters'], selected),
+                  'saved_cgpa': workspace['summary']['gpa']}, status=status)
 
 
 @protected(('GET', 'POST'))

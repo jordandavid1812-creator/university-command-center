@@ -338,8 +338,9 @@ class PredictorForm(StrictForm):
             raise WorkspaceLimit('The predictor supports 200 courses at a time. Choose a semester to narrow the selection.')
         super().__init__(*args, **kwargs)
         for course in courses:
+            # Radio pills (owner's choice): one tap per grade, "Skip" leaves the course out.
             self.fields['grade_' + course.pk.hex] = forms.ChoiceField(
-                required=False, label=f'{course.normalized_code} · {course.name}',
+                required=False, label=f'{course.normalized_code} · {course.name}', initial='', widget=forms.RadioSelect,
                 help_text=f'{course.credit_units.normalize():f} credits · hypothetical only',
                 choices=[('', 'Do not include')] + [(g, g) for g in policy.grade_points])
 
