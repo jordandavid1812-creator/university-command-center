@@ -781,7 +781,8 @@ legend {
 @media(max-width:1023px) {.app-shell {display:block}
   .sidebar {display:none}
   .topbar {min-height:64px;padding:14px 20px}
-  .topbar-label { display:none; }
+  .topbar-label,.topbar-tool { display:none; }
+  .topbar-search{visibility:hidden;position:absolute;width:0}
   .mobile-wordmark { display:inline; font-weight:700; color:var(--accent); font-size:1rem; }
   .mobile-nav {display:block;background:var(--color-surface);border-bottom:1px solid var(--line);padding:0 20px}
   .mobile-nav summary {min-height:45px;padding:10px 0;font-size:1rem;font-weight:650;cursor:pointer}

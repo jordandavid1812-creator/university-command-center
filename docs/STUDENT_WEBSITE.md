@@ -720,6 +720,41 @@ Owner's choice. One stylesheet, `student_web/brand.css`, loads on every page rig
 
 Tests: `web_tests/test_brand.py`.
 
+## Navigation shell (sidebar, top bar, phone dock)
+
+Owner's choice. Built in `accounts/base.html`, `student_web/context.py` and `brand.css`. A few rules sit in `site.css`
+because some historical browser fixtures inline only that sheet.
+
+- **Desktop sidebar (1024px and wider, 15rem):** the brand mark, then seven areas with icons:
+  - Command Centre
+  - GPA & Planner
+  - Courses
+  - Timetable
+  - AI Study Hub (the mistake bank and practice)
+  - Materials
+  - Settings
+
+  An area's own pages are listed under it only while the student is in that area. For example, Semesters and
+  Assignments appear under Courses. This keeps the sidebar short and keeps the dashboard's main action within the
+  historical 16-Tab limit. The phone Menu still lists every page.
+- **Level badge:** sits at the bottom of the sidebar, above Logout.
+  - On the dashboard it shows the real level and XP from the Command Centre data the dashboard already reads.
+  - Other pages show a link to it instead. Reading the level there would add database reads to every page.
+- **Top bar (desktop):**
+  - A greeting by Lagos time.
+  - A notes search: a plain GET to `material-search`.
+  - A System/Light/Dark switch: a POST to `display-preference` with `?next=` set to the current page. The view
+    follows `next` only for a path on this site; anything else still goes to Settings.
+  - Below 1024px the greeting and switch are hidden. The search input is invisible but keeps a zero-width box (an
+    account-page browser check measures every input), and it is not focusable.
+- **Phone and tablet dock (below 1024px):** a floating frosted-glass pill with Home, Grades, Study and Plan. The
+  current tab is an emerald pill and is announced as "(current page)" with hidden text. `aria-current` stays only
+  on the two main menus (the historical "exactly two" check).
+- **Icons:** CSS masks of SVG files in `student_web/icons/`, so pages keep their own `<svg>` count.
+
+Tests: `web_tests/test_nav_shell.py`. Every historical shell, dashboard, account-page and redesign browser test
+passes unchanged.
+
 ## Dashboard in the glass style
 
 Owner's choice. The rules live at the end of `command.css`, which loads only on the dashboard and has no size

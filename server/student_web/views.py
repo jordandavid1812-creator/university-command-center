@@ -5,6 +5,7 @@ from django.db import DatabaseError, transaction
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.conf import settings as django_settings
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
@@ -925,7 +926,13 @@ def display_preference(request, identity):
     if not form.is_valid():
         return error_page(request, 'Check your request', 'Choose System, Light or Dark and try again.', 400)
     theme = form.cleaned_data['theme']
-    response = redirect('student_web:settings')
+    # The top-bar switch sends ?next=<this page>; only a path on this site is followed.
+    target = request.GET.get('next', '')
+    if target.startswith('/') and url_has_allowed_host_and_scheme(
+            target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        response = redirect(target)
+    else:
+        response = redirect('student_web:settings')
     response.set_cookie(DISPLAY_COOKIE, theme, max_age=365 * 24 * 60 * 60, httponly=True, samesite='Lax',
                         secure=django_settings.SESSION_COOKIE_SECURE)
     messages.success(request, 'Display set to ' + dict(form.fields['theme'].choices)[theme].split(' (')[0] + '.')
