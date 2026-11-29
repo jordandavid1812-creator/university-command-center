@@ -1,5 +1,5 @@
 """Adapt PostgreSQL records to the established pure academic engine."""
-from datetime import timedelta
+from datetime import date, time, timedelta
 from decimal import Decimal
 from academic_logic import academic_summary
 from grading_policy import SCALES
@@ -127,6 +127,52 @@ def timetable_days(classes):
                 clashes += 1
             latest_end = max(latest_end, row['item'].end_time) if latest_end else row['item'].end_time
     return days, clashes
+
+
+DAY_START, DAY_END = time(8), time(18)  # the day view's usual window; classes outside it widen it
+FREE_WINDOW_MINUTES = 60  # a gap this long or longer is offered as a free study window
+
+
+def duration_text(minutes):
+    """1 h 30 min, 2 h or 45 min."""
+    hours, rest = divmod(int(minutes), 60)
+    return ' '.join(part for part in (f'{hours} h' if hours else '', f'{rest} min' if rest else '') if part)
+
+
+def day_timeline(classes):
+    """One day's classes in time order with the free gaps between them (owner's choice): a gap of at
+    least an hour inside 08:00-18:00 (wider when a class is earlier or later) is a free study window.
+    Overlapping classes are marked, as in the week grid. Display only: nothing is stored."""
+    from datetime import datetime as moment
+    minutes = lambda start, end: (moment.combine(date.min, end) - moment.combine(date.min, start)).seconds // 60
+    rows = sorted(classes, key=lambda item: (item.start_time, item.end_time))
+    start = min([DAY_START] + [item.start_time for item in rows])
+    end = max([DAY_END] + [item.end_time for item in rows])
+    entries, cursor = [], start
+    for item in rows:
+        if item.start_time > cursor and minutes(cursor, item.start_time) >= FREE_WINDOW_MINUTES:
+            entries.append({'free': True, 'start': cursor, 'end': item.start_time,
+                            'duration': duration_text(minutes(cursor, item.start_time))})
+        entries.append({'free': False, 'item': item, 'start': item.start_time, 'end': item.end_time,
+                        'clash': item.start_time < cursor,
+                        'study': item.kind == 'study', 'duration': duration_text(minutes(item.start_time, item.end_time))})
+        cursor = max(cursor, item.end_time)
+    if cursor < end and minutes(cursor, end) >= FREE_WINDOW_MINUTES:
+        entries.append({'free': True, 'start': cursor, 'end': end, 'duration': duration_text(minutes(cursor, end))})
+    return entries
+
+
+def week_view(days, today, selected, topics):
+    """The day strip and day panels for this Monday-to-Sunday week (Lagos dates): each day's timeline
+    and the study-plan topics planned for that date."""
+    monday = today - timedelta(days=today.weekday())
+    week = []
+    for day in days:
+        on = monday + timedelta(days=day['weekday'])
+        week.append({**day, 'date': on, 'short': day['name'][:3], 'today': on == today,
+                     'selected': day['weekday'] == selected, 'timeline': day_timeline([row['item'] for row in day['classes']]),
+                     'topics': [topic for topic in topics if topic.planned_date == on]})
+    return week
 
 
 def due_this_week(assignments, today):

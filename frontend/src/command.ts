@@ -9,6 +9,7 @@
 // - Your own daily tasks: ticking or removing one posts the same form the page has (so it is saved to
 //   your account) and updates the ring, the steps and the XP in place. Any problem falls back to the
 //   ordinary form post. Adding a task is an ordinary form post.
+// - Timetable: the day strip and the Day View | Week Grid toggle switch in place.
 // - Celebrations: finishing Today's mission, a new level or a streak milestone shows one short
 //   moment (confetti and a gentle vibration where supported). The browser remembers only which
 //   moments were shown (for example "mission-2026-11-27", "level-3"); never grades or names.
@@ -482,7 +483,46 @@ function missionDone(root: HTMLElement): void {
   celebrate('\u{1F3AF}', 'Mission complete!', 'Every step done today. See you tomorrow.');
 }
 
+/** Timetable (timetable.html): the day strip and the Day View | Week Grid toggle switch in place,
+    and the address keeps the choice. Without JavaScript they are links that reload the page. */
+function setupTimetable(): void {
+  const dayView = document.querySelector<HTMLElement>('[data-day-view]');
+  const weekGrid = document.querySelector<HTMLElement>('[data-week-grid]');
+  const toggles = [...document.querySelectorAll<HTMLAnchorElement>('[data-tt-view]')];
+  const days = [...document.querySelectorAll<HTMLAnchorElement>('[data-tt-day]')];
+  if (!dayView) return;
+  const mark = (link: HTMLAnchorElement, on: boolean): void => {
+    link.classList.toggle('is-active', on);
+    const label = link.querySelector<HTMLElement>('.sr-only');
+    if (label) label.textContent = (label.textContent ?? '').replace(/ \(selected\)$/, '') + (on ? ' (selected)' : '');
+    else if (on) { const extra = document.createElement('span'); extra.className = 'sr-only'; extra.textContent = ' (selected)'; link.append(extra); }
+  };
+  let day = days.find((link) => link.classList.contains('is-active'))?.dataset.ttDay ?? '0';
+  const remember = (view: string): void => {
+    try { history.replaceState(null, '', view === 'week' ? '?view=week' : `?view=day&day=${day}`); } catch { /* fine */ }
+  };
+  toggles.forEach((link) => link.addEventListener('click', (event) => {
+    const view = link.dataset.ttView ?? 'day';
+    if (view === 'week' && !weekGrid) return;  // no classes yet: the link explains with a reload
+    event.preventDefault();
+    dayView.hidden = view !== 'day';
+    if (weekGrid) weekGrid.hidden = view !== 'week';
+    toggles.forEach((other) => mark(other, other === link));
+    remember(view);
+  }));
+  days.forEach((link) => link.addEventListener('click', (event) => {
+    event.preventDefault();
+    day = link.dataset.ttDay ?? '0';
+    document.querySelectorAll<HTMLElement>('[data-tt-panel]').forEach((panel) => { panel.hidden = panel.dataset.ttPanel !== day; });
+    days.forEach((other) => mark(other, other === link));
+    const viewDay = toggles.find((other) => other.dataset.ttView === 'day');
+    if (viewDay) viewDay.href = `?view=day&day=${day}`;
+    remember('day');
+  }));
+}
+
 function start(): void {
+  setupTimetable();
   const root = document.querySelector<HTMLElement>('[data-cc]');
   if (!root) return;
   setupScale(root);
