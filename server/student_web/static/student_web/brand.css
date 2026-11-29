@@ -20,7 +20,7 @@
 body{font-family:var(--font-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 
 /* Headings and the numbers that matter use the serif: the voice of a certificate. */
-h1,h2,.page-heading h1,.brand,#actual-cgpa-value,.metric-value,.streak-head h2,.preview-cgpa,.landing-hero h1{
+h1,h2,.page-heading h1,#actual-cgpa-value,.metric-value,.streak-head h2,.preview-cgpa,.landing-hero h1{
   font-family:var(--font-display);letter-spacing:-.015em}
 h1,.page-heading h1{font-weight:500;letter-spacing:-.02em}
 h2{font-weight:600}
@@ -29,10 +29,10 @@ h3{font-weight:700}
 .eyebrow,.landing-eyebrow,.preview-label{text-transform:none!important;letter-spacing:0!important;font-weight:600}
 .landing-preview .class-ladder{margin:6px 0 0}.landing-preview .ladder-class{font-size:1.25rem}
 
-/* The brand mark: a seal with a thin brass rim, not a square tile. */
-.brand-mark{border-radius:50%;background:var(--color-forest);color:#fff;font-family:var(--font-display);font-weight:600;
-  letter-spacing:0;box-shadow:inset 0 0 0 2px var(--color-forest),inset 0 0 0 3.5px var(--color-brass)}
-.brand{font-weight:600;font-size:1.125rem}
+/* The brand lockup: the UC mark (accounts/brand/favicon.svg) beside a bold geometric wordmark. */
+.brand-mark{display:block;background:none;border-radius:9px;object-fit:contain}
+.brand,.mobile-wordmark{font-family:var(--font-ui);font-weight:800;letter-spacing:-.03em}
+.brand,.public-shell .brand.public-brand{font-size:1.1875rem}
 
 /* Navigation: the current page carries a brass edge. */
 .nav-link.active{box-shadow:inset 3px 0 0 var(--color-brass)}
