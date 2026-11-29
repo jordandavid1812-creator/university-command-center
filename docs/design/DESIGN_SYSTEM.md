@@ -16,10 +16,10 @@ Use primitive swatches only to define semantic tokens; components consume semant
 
 | Proposed semantic token | Light | Dark | Usage / rule |
 | --- | --- | --- | --- |
-| `--color-canvas` | `#F7F8F6` | `#101918` | Overall page background |
-| `--color-surface` | `#FFFFFF` | `#172321` | Panels, inputs, sidebar |
+| `--color-canvas` | `#F6F9F7` | `#0B100E` | Overall page background (soft alabaster / obsidian pine) |
+| `--color-surface` | `#FFFFFF` | `#141D19` | Panels, inputs, sidebar |
 | `--color-surface-raised` | `#F0F4F0` | `#20312D` | Subtle sections; not an excuse for nested cards everywhere |
-| `--color-text` | `#172A2A` | `#F0F5F2` | Body/headings/primary numbers |
+| `--color-text` | `#172A2A` | `#ECFDF5` | Body/headings/primary numbers |
 | `--color-text-muted` | `#536466` | `#B4C4BC` | Supporting text; remains readable |
 | `--color-primary` | `#176B5B` | `#87D4BD` | Primary fill, text links and restrained emphasis |
 | `--color-on-primary` | `#FFFFFF` | `#10251D` | Primary-button label/icons |
@@ -35,6 +35,24 @@ Use primitive swatches only to define semantic tokens; components consume semant
 | `--color-info-text/bg` | `#254C87` / `#EDF3FC` | `#B4D0FF` / `#20314C` | Hypothetical/help/information, never a success claim |
 
 Computed evidence: [24 pairings](COLOR_CONTRAST_EVIDENCE.csv). Standard small text target ≥4.5:1, large text ≥3:1; this design uses ≥4.5 for the tested text pairs regardless of size. Essential control/focus contrast target ≥3:1 against adjacent surfaces. Light primary text/surface is **14.99:1**, muted/canvas **5.83:1**, primary-button label **6.38:1**, control boundary **3.50:1**. Dark equivalents are **14.67:1**, **9.85:1**, **9.34:1** and **5.10:1**. These are opaque pair calculations, not full rendered-state acceptance; check hover, focus, disabled, translucent layers, native controls and selected text in actual browsers. Subtle decorative borders need not meet control contrast but must not become the sole indicator of an interactive boundary.
+
+### Glass surfaces (owner's choice, launch polish)
+
+Cards (`.panel`, `.metric`, `.ai-tool-card`) are frosted glass over a solid canvas. The tokens live in `student_web/brand.css` (light) and `theme-dark.css` (dark). `enhance.css` points the cards at them; no new stylesheet was added.
+
+| Token | Light | Dark | Rule |
+| --- | --- | --- | --- |
+| `--glass-1` … `--glass-4` | white `rgb(255 255 255 / 86%)`, then faint blue, violet and amber glass at 86% | charcoal `rgb(20 29 25 / 88%)`, then faint blue, violet and amber glass at 88% | The card fill. Each card keeps a faint tint so neighbouring blocks stay distinct (the browser test requires more than one card colour). |
+| `--glass-blur` | `blur(12px)` | same | `backdrop-filter`. Off in print. The canvas stays a solid colour, so contrast is measured on the blended colour. |
+| `--glass-line` | `rgb(5 150 105 / 14%)` | `rgb(110 231 183 / 10%)` | Emerald hairline border. Decorative only; it is never the only sign that something can be clicked. |
+| `--glass-top` | same as the line | `rgb(52 211 153 / 42%)` | Top-border highlight: luminous emerald in dark mode. |
+| `--glass-shadow` | two soft emerald-tinted layers | inset highlight + deep shadow | Diffused depth. None in print. |
+| `--radius-card` / `--radius-pill` | `16px` / `999px` | same | Bento cards / badges, chips and counts. |
+| `--card-pad` | `clamp(20px,2.4vw,24px)` | same | Inner padding of every card. |
+
+GPA, CGPA and credit-unit figures (metrics, dashboard numbers, table cells and definition values) use `font-variant-numeric: tabular-nums`, so digits line up in columns.
+
+Blended contrast, text on glass over the canvas (unrounded, threshold 4.5): light text 16.15, muted 5.88–6.39 across the four tints, primary 6.59, amber ink on amber glass 7.05. Dark text 16.59, muted 8.90–9.63, primary 10.14, text on `--color-surface` 16.35, control boundary on surface 5.44. The rendered dark-mode contrast of every visible text element is still checked in `tools/test_frontend_foundation_browser.py`, and card contrast in `tools/test_redesign_browser.py`.
 
 Reproduction method for the CSV: normalize each sRGB channel to 0–1; linearize with c/12.92 when c≤0.04045, otherwise ((c+0.055)/1.055)^2.4. Relative luminance is 0.2126R + 0.7152G + 0.0722B; contrast is (lighter+0.05)/(darker+0.05). Threshold decisions used unrounded values; the CSV displays two decimal places.
 

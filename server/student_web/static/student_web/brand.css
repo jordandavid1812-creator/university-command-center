@@ -15,7 +15,19 @@
   --color-brass-text:#8A6420;  /* text on light surfaces (5.3:1 on white) */
   --color-brass-soft:#F6EBD2;
   --radius:16px;
-  --radius-control:12px
+  --radius-control:12px;
+  /* Glass surfaces (dark values in theme-dark.css). Cards keep a faint tint each so blocks stand apart. */
+  --glass-1:rgb(255 255 255 / 86%);
+  --glass-2:rgb(240 246 255 / 86%);
+  --glass-3:rgb(246 242 254 / 86%);
+  --glass-4:rgb(255 249 236 / 86%);
+  --glass-line:rgb(5 150 105 / 14%);
+  --glass-top:rgb(5 150 105 / 14%);
+  --glass-blur:blur(12px);
+  --glass-shadow:0 1px 2px rgb(6 78 59 / 4%),0 12px 32px rgb(6 78 59 / 8%);
+  --radius-card:16px;
+  --radius-pill:999px;
+  --card-pad:clamp(20px,2.4vw,24px)
 }
 body{font-family:var(--font-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 
@@ -87,3 +99,11 @@ h3{font-weight:700}
   html{scroll-padding-bottom:90px}
 }
 @media print{.tabbar{display:none}}
+
+/* Cards: one radius, roomy padding and the soft glass shadow (beats the page sheets' own panel rules). */
+main.main-content .panel{padding:var(--card-pad);border-radius:var(--radius-card);box-shadow:var(--glass-shadow)}
+.badge,.user-chip,.landing-badge,.cc-whatif-badge,.week-count,.start-count{border-radius:var(--radius-pill)}
+/* Grades and credit units line up in columns. */
+.metric strong,.dashboard-gpa,.dashboard-stats dd,.gpa-cell,#actual-cgpa-value,.preview-cgpa,.standing-cgpa,.cc-number,.ladder-next strong,
+.main-content td,.main-content dd{font-variant-numeric:tabular-nums}
+@media print{main.main-content .panel{box-shadow:none;backdrop-filter:none}}
