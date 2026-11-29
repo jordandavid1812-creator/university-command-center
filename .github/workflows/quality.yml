@@ -202,6 +202,7 @@ jobs:
       - run: python tools/test_command_centre_browser.py -v
       - run: python tools/test_cgpa_scale_browser.py -v
       - run: python tools/test_timetable_day_browser.py -v
+      - run: python tools/test_mobile_no_scroll_browser.py -v
       - run: python tools/test_grades_browser.py -v
       - run: python tools/test_ai_hub_browser.py -v
 
