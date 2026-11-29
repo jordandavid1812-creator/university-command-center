@@ -882,3 +882,31 @@ columns) beside Today's mission and the rank (4 of 12). Flat surfaces only; colo
   decoration (`aria-hidden`); the streak is always written out. With reduced motion it stays still.
 
 Tests: `web_tests/test_daily_tasks.py`, `security_tests/test_daily_task_rls.py`, `tools/test_cgpa_scale_browser.py`.
+
+## Courses, GPA Predictor and the class ladder
+
+Owner's choice. Layout and interactivity only: no calculation, model or saved data changed.
+
+- **Semester pill tabs** (`components/semester_tabs.html`, `views.semester_tabs`) on Courses and the GPA Predictor:
+  "All semesters", then each saved semester under its own name, in the student's saved order. Semester names
+  are free text, so the tabs never group or reorder semesters by guessing from a name (no "100L" groups are
+  invented). Tabs are plain links, so they work without JavaScript. The selected one is said in words, not
+  with `aria-current`, so each page keeps its single current menu link. The search keeps the selected tab.
+- **Course rows** (`grades.css`): Code, Title, Semester (on "All semesters" only), Credit units, a grade pill
+  (emerald A/B, amber C/D, rose E/F) and actions. A course without a grade shows a dashed
+  **Ungraded (Excluded)** badge, and the page says these are never counted as F. The list stays a real table
+  in a keyboard-scrollable region.
+- **GPA Predictor:** ungraded courses come first, each with tappable grade pills (Skip, A to F, radio buttons
+  in a fieldset, so arrow keys work). A sticky deep-emerald bar (`command.ts`) shows the **live simulated
+  CGPA** next to the **saved CGPA**. The simulation is the saved totals plus the picked grades of ungraded
+  courses only. It says "Up to First Class!" (highlighted) or "Down to ..." when the class changes, using
+  the student's own bands or the 5-point guide. Courses that already have a grade are folded into a
+  `<details>`: a pick there changes only the existing "selected courses" result, never the live CGPA, so
+  no retake or replacement policy is assumed. "Calculate prediction" still posts the form, so everything
+  works without JavaScript. Nothing is saved.
+- **Class standing ladder** (`components/class_standing.html`, `standing.css`): the class-band table is drawn
+  as a vertical milestone track, highest class at the top. Bands already reached are emerald, the current band
+  glows ("You are here · 4.17"), and the next class up has a glowing ring ("Next goal · 0.34 more"). The glow
+  is steady (no animation), so pages settle at once. The horizontal class bar above it is unchanged.
+
+Tests: `web_tests/test_grades_ui.py`, `tools/test_grades_browser.py`.

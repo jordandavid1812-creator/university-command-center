@@ -1,0 +1,90 @@
+/* Courses and the What-If GPA Predictor (owner's choice): semester pill tabs, courses as clean rows,
+   grade pills, an "Ungraded (Excluded)" badge, tappable grade pills and the sticky live CGPA bar.
+   Colours come from the shared tokens (light in enhance.css, dark in theme-dark.css). */
+
+/* Semester tabs: one segmented row of pills that scrolls sideways when there are many semesters. */
+.semester-tabs{margin:0 0 var(--space-4);overflow-x:auto;scrollbar-width:thin}
+.semester-tabs ul{display:inline-flex;gap:4px;margin:0;padding:4px;list-style:none;border-radius:var(--radius-pill);
+  background:var(--color-surface-raised);border:1px solid var(--color-border-subtle)}
+.main-content .semester-tabs li a{display:inline-flex;align-items:center;min-height:40px;margin:0;padding:8px 16px;border:1px solid transparent;
+  border-radius:var(--radius-pill);background:transparent;color:var(--color-text-muted);font-weight:650;white-space:nowrap;transform:none;box-shadow:none}
+.main-content .semester-tabs li a:hover{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-subtle);transform:none;box-shadow:none}
+.main-content .semester-tabs li a.is-active{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary)}
+.grades-panel .filter-form{margin-bottom:var(--space-4)}
+
+/* Grade pills: emerald for A and B, amber for C and D, rose for E and F. Ungraded is dashed and neutral. */
+.grade-pill{display:inline-flex;align-items:center;justify-content:center;min-width:2rem;padding:3px 10px;border-radius:var(--radius-pill);
+  border:1px solid transparent;font-size:.8125rem;font-weight:800;line-height:1.3;white-space:nowrap}
+.grade-a,.grade-b{background:var(--tint-1);border-color:var(--tint-1-edge);color:var(--tint-1-ink)}
+.grade-c,.grade-d{background:var(--tint-3);border-color:var(--tint-3-edge);color:var(--tint-3-ink)}
+.grade-e,.grade-f{background:var(--tint-5);border-color:var(--tint-5-edge);color:var(--tint-5-ink)}
+.grade-pill.is-ungraded{background:var(--color-surface);border:1px dashed var(--color-border-control);color:var(--color-text-muted);font-weight:700}
+.grade-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 var(--space-3);color:var(--color-text-muted);font-size:var(--type-meta)}
+
+/* Courses as rows: each row is a rounded card with its cells aligned in columns. */
+.course-table{border-collapse:separate;border-spacing:0 8px;margin-top:-8px}
+.course-table thead{background:none}
+.course-table thead th{border:0;padding:6px 14px;font-weight:700}
+.course-table tbody th,.course-table tbody td{background:var(--color-surface);border-top:1px solid var(--color-border-subtle);
+  border-bottom:1px solid var(--color-border-subtle);padding:12px 14px}
+.course-table tbody th{border-left:1px solid var(--color-border-subtle);border-radius:12px 0 0 12px;min-width:110px}
+.course-table tbody td:last-child{border-right:1px solid var(--color-border-subtle);border-radius:0 12px 12px 0}
+.course-table tbody tr:hover :is(th,td){border-color:var(--tint-1-edge)}
+.course-table tbody tr.is-ungraded :is(th,td){border-style:dashed none}
+.course-table tbody tr.is-ungraded th{border-left-style:dashed}
+.course-table tbody tr.is-ungraded td:last-child{border-right-style:dashed}
+.course-table .code{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-weight:700;letter-spacing:.02em}
+.course-title{min-width:180px;font-weight:600;color:var(--color-text)}
+.course-semester{color:var(--color-text-muted)}
+.course-units{font-variant-numeric:tabular-nums;font-weight:700}
+
+/* Predictor: two groups of courses, each a card with a row of grade pills. */
+.predict-group{margin:0 0 var(--space-5)}
+.predict-heading{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 6px;font-size:1.125rem}
+.predict-note{margin:0 0 var(--space-3);color:var(--color-text-muted);font-size:var(--type-meta)}
+details.predict-group{padding:var(--space-3) var(--space-4);border:1px solid var(--color-border-subtle);border-radius:var(--radius-card);background:var(--color-surface)}
+details.predict-group summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.predict-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.predict-row fieldset{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 16px;margin:0;padding:12px 14px;
+  border:1px solid var(--color-border-subtle);border-radius:14px;background:var(--color-surface);min-width:0}
+.predict-row fieldset:has(input:checked:not([value=""])){border-color:var(--color-primary);box-shadow:0 0 0 1px var(--color-primary)}
+.predict-row legend{float:left;display:grid;gap:2px;padding:0;min-width:0}
+.predict-row legend .code{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-weight:800}
+.predict-title{font-weight:600;overflow-wrap:anywhere}
+.predict-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--color-text-muted);font-size:var(--type-meta);font-variant-numeric:tabular-nums}
+.predict-row .field-error{grid-column:1/-1}
+.grade-choices{display:flex;flex-wrap:wrap;gap:6px}
+.grade-choice{position:relative;display:inline-flex}
+.grade-choice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.grade-choice span{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--color-border-control);
+  background:var(--color-surface);color:var(--color-text);font-weight:800;transition:background-color .15s,border-color .15s,transform .12s}
+.grade-choice.is-skip span{font-weight:650;color:var(--color-text-muted)}
+.grade-choice:hover span{border-color:var(--color-primary)}
+.grade-choice input:checked+span{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary)}
+.grade-choice.is-skip input:checked+span{background:var(--color-surface-raised);border-color:var(--color-border-control);color:var(--color-text)}
+.grade-choice input:focus-visible+span{outline:3px solid var(--color-focus);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.grade-choice input:active+span{transform:scale(.94)}}
+@media (max-width:640px){.predict-row fieldset{grid-template-columns:minmax(0,1fr)}}
+
+/* Sticky live bar: deep emerald, always readable (fixed colours in both modes). */
+.live-bar{position:sticky;bottom:12px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;
+  margin:var(--space-4) 0 0;padding:14px 20px;border-radius:18px;background:#064E3B;color:#ECFDF5;border:1px solid #0F766E;
+  box-shadow:0 12px 32px rgb(6 78 59 / 28%)}
+.live-bar[hidden]{display:none}
+.live-figures{display:flex;flex-wrap:wrap;gap:8px 28px}
+.live-figures p{display:grid;gap:2px;margin:0}
+.live-figures span{color:#A7F3D0;font-size:.75rem;font-weight:700}
+.live-sim strong{font-size:2rem;line-height:1;color:#FFFFFF;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.live-saved strong{font-size:1.25rem;line-height:1.3;color:#D1FAE5;font-variant-numeric:tabular-nums}
+.live-class{margin:0;padding:6px 14px;border-radius:var(--radius-pill);background:rgb(255 255 255 / 10%);color:#ECFDF5;font-weight:700}
+.live-class:empty{display:none}
+.live-bar.is-up{border-color:#6EE7B7;box-shadow:0 0 0 3px rgb(110 231 183 / 35%),0 12px 32px rgb(6 78 59 / 35%)}
+.live-bar.is-up .live-class{background:#FDE68A;color:#3B2A06}
+.live-bar.is-down .live-class{background:rgb(255 255 255 / 14%)}
+@media (prefers-reduced-motion:no-preference){
+  .live-bar.is-up .live-class{animation:live-up .6s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes live-up{from{transform:scale(.85);opacity:.4}}
+}
+@media (max-width:1023px){.live-bar{bottom:calc(84px + env(safe-area-inset-bottom))}}
+@media print{.live-bar,.semester-tabs{display:none}}
+@media (forced-colors:active){.live-bar{border:2px solid CanvasText}.grade-choice input:checked+span{border:3px solid Highlight}}

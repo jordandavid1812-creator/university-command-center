@@ -1,0 +1,3 @@
+{% comment %}Semester pill tabs (owner's choice): plain links, so they work without JavaScript. Each semester
+keeps its own saved name and order. The selected tab is said in words; the main menu keeps the page's
+only aria-current.{% endcomment %}{% if tabs|length > 1 %}<nav class="semester-tabs" aria-label="Semesters"><ul>{% for tab in tabs %}<li><a href="{{ tab.url }}"{% if tab.active %} class="is-active"{% endif %}>{{ tab.label }}{% if tab.active %}<span class="sr-only"> (selected)</span>{% endif %}</a></li>{% endfor %}</ul></nav>{% endif %}
