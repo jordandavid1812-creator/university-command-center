@@ -720,6 +720,24 @@ Owner's choice. One stylesheet, `student_web/brand.css`, loads on every page rig
 
 Tests: `web_tests/test_brand.py`.
 
+## Dashboard in the glass style
+
+Owner's choice. The rules live at the end of `command.css`, which loads only on the dashboard and has no size
+budget (`dashboard.css` is held at the site.css + dashboard.css 30,000-byte cap, so it is unchanged).
+
+- Soft emerald glows sit behind the dashboard on `.dashboard::before`. They are not a page background, because
+  the contrast checks blend real colours and refuse gradients behind text. Dark values are in `theme-dark.css`.
+- The welcome header uses the shared glass (`--glass-1`). The blur is still inside the original
+  `@supports(backdrop-filter:blur(1px))` block, so browsers without it get the solid white fallback the
+  dashboard test expects.
+- The Command Centre gets an emerald glass rim and a solid `#0B2F27` base under its gradient, so the text never
+  sits on white if the gradient is not drawn. Its side panel is frosted.
+- The CGPA card shows frosted stat tiles, and quick actions sit in a glass tray.
+- **Bento layout from 1200px wide:** "Today's classes" sits beside "Today's study", and "AI study tools" beside
+  "Selected semester"; everything else keeps the full width. Narrower screens keep one column. Nothing scrolls
+  sideways from 320px up.
+- The text-contrast sweep of the real dashboard finds no failures in light or dark mode, at 1366px or 390px.
+
 ## Command Centre, quick start and phone tab bar
 
 Owner's choice, from the UX research (habit loop, goal gradient, endowed progress, fast "aha" moment,

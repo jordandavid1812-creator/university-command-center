@@ -127,3 +127,44 @@
   background:rgb(232 183 92 / 12%);color:#F3E2B8;font:700 .9375rem var(--font-ui);cursor:pointer}
 .cc-whatif-toggle[hidden]{display:none}
 .cc-whatif-toggle[aria-expanded=true]{background:#E8B75C;color:#1D1A0E}
+
+/* ---------- Dashboard in the glass style (tokens in brand.css, dark values in theme-dark.css) ----------
+   Soft emerald glows sit behind the dashboard on a pseudo-element, so every card's glass has something
+   to blur while the page itself keeps a plain colour (the contrast checks blend real colours). */
+.dashboard{--aurora-a:rgb(52 211 153 / 18%);--aurora-b:rgb(5 150 105 / 12%);--aurora-c:rgb(201 154 60 / 9%);
+  --dashboard-glass:var(--glass-1);position:relative;isolation:isolate}
+.dashboard::before{content:"";position:absolute;inset:-24px -12px 0;z-index:-1;pointer-events:none;
+  background:radial-gradient(38rem 26rem at 92% 0%,var(--aurora-a),transparent 70%),
+    radial-gradient(34rem 24rem at 0% 22%,var(--aurora-b),transparent 70%),
+    radial-gradient(30rem 22rem at 70% 58%,var(--aurora-c),transparent 70%),
+    radial-gradient(34rem 24rem at 10% 88%,var(--aurora-a),transparent 70%)}
+
+/* Welcome header: the same frosted glass as the cards. */
+.dashboard .dashboard-welcome{border-color:var(--glass-line);border-top-color:var(--glass-top);border-radius:var(--radius-card);box-shadow:var(--glass-shadow)}
+@supports(backdrop-filter:blur(1px)){.dashboard .dashboard-welcome{backdrop-filter:var(--glass-blur)}}
+
+/* Command Centre: emerald glass with a light rim. */
+.command-centre{background-color:#0B2F27;border:1px solid rgb(110 231 183 / 22%);box-shadow:inset 0 1px 0 rgb(167 243 208 / 18%),0 18px 44px rgb(6 78 59 / 24%)}
+.cc-side{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top-color:rgb(167 243 208 / 26%)}
+
+/* Overdue banner: amber glass edge, same radius as the cards. */
+.dashboard-attention{border-radius:var(--radius-card);box-shadow:var(--glass-shadow)}
+
+/* CGPA card: frosted stat tiles. */
+.dashboard-stats{gap:var(--space-3);border-top:0;padding-top:0}
+.dashboard-stats>div{padding:var(--space-3) var(--space-4);border-radius:12px;background:var(--glass-1);border:1px solid var(--glass-line)}
+
+/* Quick actions: a glass tray. */
+.dashboard-quick-actions{margin-top:var(--space-2);padding:var(--card-pad);border-radius:var(--radius-card);background:var(--glass-1);
+  border:1px solid var(--glass-line);border-top-color:var(--glass-top);box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+
+/* Bento on wide screens: short cards pair up side by side; everything else keeps the full width. */
+@media (min-width:1200px){
+  .dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-6)}
+  .dashboard>*{grid-column:1/-1;min-width:0}
+  .dashboard>:is(.dashboard-today,.dashboard-study,.dashboard-ai,.dashboard-semester){grid-column:auto}
+  .dashboard>.dashboard-semester{grid-template-columns:1fr}
+}
+@media print{.dashboard::before{display:none}.dashboard{display:block}.dashboard-quick-actions,.cc-side{backdrop-filter:none;box-shadow:none}}
+@media (forced-colors:active){.dashboard::before{display:none}.dashboard-quick-actions,.cc-side{backdrop-filter:none}}
