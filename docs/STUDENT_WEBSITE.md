@@ -768,6 +768,36 @@ because some historical browser fixtures inline only that sheet.
 Tests: `web_tests/test_nav_shell.py`. Every historical shell, dashboard, account-page and redesign browser test
 passes unchanged.
 
+## Command Centre bento (dashboard)
+
+Owner's choice. `components/command_centre.html` is a 12-column bento, styled in `command.css` (dashboard only).
+It is still the `[data-cc]` root, so `command.js` finds the "what if" picker and the celebration data inside it.
+
+- **Top row: three equal cards (4 + 4 + 4 columns).**
+  - Current CGPA: the emerald card, with a scale badge such as "5.0 Scale", plus graded units and courses. New
+    students see the Quick Start invitation here instead.
+  - Class standing: the class as a badge, the ladder, and the CGPA points needed for the next class, plus
+    "What if?". Units needed are not shown: they depend on the credits a student still has to take, which the
+    site does not guess.
+  - Rank: the level, an XP bar, and a streak badge.
+- **Body: 8 + 4 columns** (one column below 900px).
+  - Left: the semester GPA trend, which is the GPA page's chart (`charts.semester_chart`) in emerald and brass,
+    followed by a 4-week × 7-day study heatmap. The heatmap comes from the study days the streak already reads
+    (`study_streak()['month']`, oldest first, today outlined), and every day is also given in words for screen
+    readers.
+  - Right: Today's mission, with square checkboxes and the XP each step can still earn today (+10 for the day's
+    first study activity, +15 per finished assignment), then "Due this week".
+- **"Due this week" card:** the next 7 days of pending work from the week already read, at most 5 rows. Each row
+  has an urgency pill: Today (amber), Tomorrow and In 2 days (blue), or later (neutral). An overdue count links to
+  the overdue list.
+- **No new queries or stored data.** The zero-query render test still passes. Everything works without
+  JavaScript.
+- **Detail panels below are unchanged.** Actual CGPA, Upcoming deadlines, the weekly strip, the semester picker
+  and the performance table keep their order, so every historical dashboard test passes as before.
+- **Dark mode:** `--color-brass-soft` now has a dark value (`#3A2F18`; brass text on it 8.35:1).
+
+Tests: `web_tests/test_bento.py`.
+
 ## Dashboard in the glass style
 
 Owner's choice. The rules live at the end of `command.css`, which loads only on the dashboard and has no size

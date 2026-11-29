@@ -37,8 +37,12 @@ def study_streak(days, today):
         best = max(best, run)
     week = [{'date': today - timedelta(days=offset), 'active': today - timedelta(days=offset) in days,
              'label': f"{today - timedelta(days=offset):%a}"[:2], 'today': offset == 0} for offset in range(6, -1, -1)]
+    # The last four weeks for the dashboard heatmap: 28 days, oldest first, in rows of seven.
+    month = [{'date': today - timedelta(days=offset), 'active': today - timedelta(days=offset) in days,
+              'today': offset == 0} for offset in range(27, -1, -1)]
     return {'current': current, 'best': best, 'today_done': today in days, 'week': week,
-            'active_week': sum(day['active'] for day in week), 'any': bool(days)}
+            'active_week': sum(day['active'] for day in week), 'any': bool(days),
+            'month': [month[row:row + 7] for row in range(0, 28, 7)], 'active_month': sum(day['active'] for day in month)}
 
 
 def getting_started(semesters, courses, totals, started, ai_panel):
@@ -223,6 +227,20 @@ def command_centre(ws, today):
     else:
         mission.append({'key': 'practise', 'done': False, 'title': 'Upload one lecture note',
                         'detail': 'Then turn it into a quiz in seconds', 'url': reverse('student_web:material-upload')})
+    # XP each step can still earn today (the XP rules below): the first study activity of the day adds a
+    # study day (+10); finishing an assignment adds +15. Nothing is shown once it is earned or not possible.
+    for item in mission:
+        if item['key'] in ('study', 'practise'):
+            item['xp'] = None if streak['today_done'] else 10
+        else:
+            item['xp'] = 15 if not item['done'] else None
+    due = []
+    for offset, day in enumerate(week['days'] if week else []):
+        pill = 'Today' if offset == 0 else 'Tomorrow' if offset == 1 else f'In {offset} days'
+        tone = 'urgent' if offset == 0 else 'soon' if offset <= 2 else 'later'
+        for task in day['items']:
+            due.append({'title': task.title, 'code': task.course.normalized_code, 'date': day['date'], 'pill': pill,
+                        'tone': tone, 'url': reverse('student_web:assignment-edit', args=[task.pk])})
     done = sum(item['done'] for item in mission)
     xp = (10 * ws.get('study_day_count', 0) + 15 * totals['completed'] + 20 * summary['graded']
           + 5 * len(ws['courses']) + 5 * streak['best'])
@@ -244,4 +262,5 @@ def command_centre(ws, today):
               'courses': open_courses[:12],
               'bands': [{'name': row['name'], 'low': float(row['low'])} for row in standing['bands']] if standing else []}
     return {'mission': mission, 'done': done, 'total': len(mission), 'left': len(mission) - done, 'level': level, 'whatif': whatif,
-            'ring': round(100 * done / len(mission))}
+            'ring': round(100 * done / len(mission)), 'due': due[:5], 'due_more': max(len(due) - 5, 0),
+            'overdue': totals['overdue']}
