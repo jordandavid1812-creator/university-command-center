@@ -58,5 +58,7 @@
 .ladder-seg.tone-1 { background:#1D332C; } .ladder-seg.tone-2 { background:#24443A; }
 .ladder-seg.tone-3 { background:#2E5A4C; } .ladder-seg.tone-4 { background:#3F7A65; }
 .ladder-pin { background:#F0F5F2; } .ladder-pin::before { background:#F0F5F2; color:#101918; }
+/* Welcome page glows: luminous emerald on obsidian (landing.css). */
+.landing-page { --aurora-a:rgb(52 211 153 / 16%); --aurora-b:rgb(5 150 105 / 18%); --aurora-c:rgb(201 154 60 / 7%); }
 /* Dashboard glows: luminous emerald on obsidian (command.css). */
 .dashboard { --aurora-a:rgb(52 211 153 / 12%); --aurora-b:rgb(5 150 105 / 16%); --aurora-c:rgb(201 154 60 / 6%); }
