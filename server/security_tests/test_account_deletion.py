@@ -10,6 +10,7 @@ from academics.ownership import OwnershipRequired
 from academics.services import (ai, class_sessions, daily_tasks, delete_account, materials, mistakes, profiles, search_texts, study_plans)
 from accounts.models import Student
 from .base import StudentSecurityCase
+from .photo_samples import png
 
 # Every table that refers to accounts_student, and its column. The test below checks this list
 # against the database's own foreign keys, so a new table cannot be forgotten.
@@ -22,6 +23,7 @@ OWNED = {
     'accounts_devicegeneration': 'student_id', 'accounts_signupcode': 'student_id',
     'academics_quizmistake': 'owner_id',
     'academics_dailytask': 'owner_id',
+    'academics_profilephoto': 'owner_id',
 }
 
 
@@ -53,6 +55,7 @@ class AccountDeletionTests(StudentSecurityCase):
                 for n in range(5)]})
             mistakes.add(identity, quiz.pk, [0], 5)
             daily_tasks.add(identity, f'Synthetic {who} task', date(2026, 11, 29))  # academics.0031/0032
+            services.profile_photos.replace(identity, png())  # academics.0034/0035
             self.account_rows(getattr(self, f'student_{who}').pk, who)
 
     def account_rows(self, student_id, label):

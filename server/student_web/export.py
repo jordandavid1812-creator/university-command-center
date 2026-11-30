@@ -20,11 +20,15 @@ def document(records, account, exported_at):
         "profile": None if profile is None else {
             "display_name": profile.display_name, "institution": profile.institution,
             "programme": profile.programme, "level": profile.level,
-            "grading_scale": profile.grading_scale,
+            "grading_scale": profile.grading_scale, "bio": profile.bio,
             # Own class-of-degree bands as exact decimal strings, or null when the common guide is used.
             "class_bands": None if profile.first_class_min is None else {
                 name: str(getattr(profile, name)) for name in CLASS_BAND_FIELDS},
         },
+        # The photo itself is not included (like study files), only that there is one.
+        "profile_photo": None if not records.get("photo") else {
+            "content_type": records["photo"]["content_type"], "size_bytes": records["photo"]["size"],
+            "updated_at": _when(records["photo"]["updated_at"])},
         "semesters": [{"id": str(s.pk), "label": s.label, "display_order": s.display_order,
                        "created_at": _when(s.created_at)} for s in records["semesters"]],
         "courses": [{"id": str(c.pk), "semester_id": str(c.semester_id), "code": c.original_code,

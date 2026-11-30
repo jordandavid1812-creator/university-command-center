@@ -144,6 +144,11 @@ h3{font-weight:700}
 .theme-switch .tool-icon{width:18px;height:18px}
 .user-chip{flex:none;padding:4px 14px;border:1px solid var(--chip-line);border-radius:var(--radius-pill);background:transparent;
   font-size:.875rem;font-weight:600;line-height:1.5}
+/* Name chip (owner's choice): a link to the profile page, with the student's round photo or initials. */
+a.user-chip{display:inline-flex;align-items:center;gap:8px;max-width:14rem;padding:3px 12px 3px 3px;color:var(--color-text);text-decoration:none}
+a.user-chip:hover{background:var(--color-surface-raised);text-decoration:none}
+.chip-avatar{flex:none;width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--color-surface-raised)}
+.chip-name{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 @media (max-width:1023px){
   .topbar{justify-content:flex-start}
   .topbar-search{position:absolute;min-width:0;width:0}

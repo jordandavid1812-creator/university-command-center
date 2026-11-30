@@ -301,6 +301,11 @@ MATRIC_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9/._-]{0,31}$"
 NO_EDGE_SPACE = r"^\s|\s$"
 
 
+MAX_BIO_CHARACTERS = 160
+# One line, no leading/trailing space, no control characters.
+BIO_PATTERN = r"^[^\s\x00-\x1f\x7f]([^\x00-\x1f\x7f]*[^\s\x00-\x1f\x7f])?$"
+
+
 class StudentProfile(ValidatedRecord):
     """Optional profile details. Visible and editable only by their owner; one per student."""
     owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
@@ -323,6 +328,8 @@ class StudentProfile(ValidatedRecord):
     # The grade scale this student's results use (grading_policy.SCALES). Changed only through
     # services.profiles.set_scale, which refuses 4-point while any course is graded E.
     grading_scale = models.CharField(max_length=4, choices=GRADING_SCALES, default="five")
+    # Owner's choice (profile page): an optional one-line "about me", shown only to its owner.
+    bio = models.CharField(max_length=MAX_BIO_CHARACTERS, blank=True, db_default="")
     record_version = models.PositiveBigIntegerField(default=1)
 
     class Meta:
@@ -336,6 +343,7 @@ class StudentProfile(ValidatedRecord):
                                    & ~models.Q(programme__regex=NO_EDGE_SPACE),
                                    name="profile_text_trimmed"),
             models.CheckConstraint(condition=models.Q(record_version__gte=1), name="profile_version_positive"),
+            models.CheckConstraint(condition=models.Q(bio="") | models.Q(bio__regex=BIO_PATTERN), name="profile_bio_clean"),
             models.CheckConstraint(condition=models.Q(grading_scale__in=[code for code, _ in GRADING_SCALES]),
                                    name="profile_grading_scale_valid"),
             # Bands: all empty, or all set, within 0-5 and strictly falling from First to Pass.
@@ -521,3 +529,26 @@ class AiSiteUsage(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(requests__lte=100000), name="aisiteusage_requests_range")]
+
+
+# Profile photo (owner's choice): one small picture per student, shown only to its owner.
+MAX_PHOTO_BYTES = 1024 * 1024
+PHOTO_TYPES = [("image/jpeg", "JPEG"), ("image/png", "PNG"), ("image/webp", "WebP")]
+
+
+class ProfilePhoto(Timestamped):
+    """The student's own profile picture. The website adds, reads and removes it (a new picture
+    replaces the old one in one transaction); it never edits a stored picture. Photo metadata such
+    as location is removed before it is stored (student_web.photos)."""
+    owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="profile_photo")
+    content_type = models.CharField(max_length=10, choices=PHOTO_TYPES)
+    size = models.PositiveIntegerField()
+    content = models.BinaryField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(content_type__in=[code for code, _ in PHOTO_TYPES]),
+                                   name="profilephoto_type_valid"),
+            models.CheckConstraint(condition=models.Q(size__gte=1, size__lte=MAX_PHOTO_BYTES), name="profilephoto_size_range"),
+            models.CheckConstraint(condition=models.Q(size=Length("content")), name="profilephoto_size_matches"),
+        ]

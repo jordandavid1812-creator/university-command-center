@@ -1,0 +1,71 @@
+/* Profile page (owner's choice): photo, name, bio, school details, academic snapshot and account.
+   Colours come from the shared tokens (light in site/enhance.css, dark in theme-dark.css). */
+.profile-hero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-6);align-items:center;
+  margin:0 0 var(--space-6);padding:var(--space-8) var(--space-8);border-radius:24px;overflow:hidden;
+  background:linear-gradient(135deg,#064E3B,#022C22);color:#ECFDF5;border:1px solid #0F766E}
+.profile-hero::before{content:"";position:absolute;inset:-40% -10% auto auto;width:22rem;height:22rem;border-radius:50%;
+  background:radial-gradient(circle,rgb(16 185 129 / 35%),transparent 70%);pointer-events:none}
+.profile-hero>*{position:relative;min-width:0}
+.profile-hero{align-items:start}
+.profile-photo-col{display:grid;justify-items:center;gap:8px;max-width:12rem}
+.profile-photo-form{display:grid;justify-items:center;gap:8px;margin:0}
+/* The photo circle is the button: tap it (or focus it and press Enter/Space) to choose a picture. */
+.profile-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.profile-photo-wrap{position:relative;display:block;width:128px;height:128px;border-radius:50%;padding:4px;cursor:pointer;
+  background:linear-gradient(135deg,#34D399,#10B981);transition:transform .15s,box-shadow .15s}
+.profile-photo-wrap:hover{box-shadow:0 0 0 4px rgb(167 243 208 / 35%)}
+.profile-file:focus-visible+.profile-photo-wrap{outline:3px solid #FDE68A;outline-offset:4px}
+@media (prefers-reduced-motion:no-preference){.profile-photo-wrap:active{transform:scale(.97)}}
+.profile-photo-pen{position:absolute;right:2px;bottom:6px;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;
+  background:#ECFDF5;color:#064E3B;border:3px solid #064E3B;box-shadow:0 4px 10px rgb(0 0 0 / 25%)}
+.profile-photo-pen .profile-icon{width:18px;height:18px}
+.icon-pen{--icon:url(icons/pen.svg)}
+.profile-photo-help{margin:0;color:#A7F3D0;font-size:.75rem;text-align:center;line-height:1.4}
+.profile-photo-status{margin:0;color:#ECFDF5;font-size:.8125rem;font-weight:600;text-align:center}
+.profile-photo-save[hidden]{display:none}
+.main-content .profile-hero .profile-remove .text-button{color:#A7F3D0;min-height:36px;padding:4px}
+.profile-photo{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;background:#022C22;border:3px solid #022C22}
+.profile-photo[hidden]{display:none}
+.profile-intro .eyebrow{color:#A7F3D0}
+.profile-intro h1{margin:0 0 2px;color:#FFFFFF;font-size:clamp(1.6rem,3vw,2.25rem);overflow-wrap:anywhere}
+.profile-handle{margin:0 0 var(--space-3);color:#A7F3D0;font-weight:600}
+.profile-bio{max-width:44rem;margin:0 0 var(--space-3);color:#ECFDF5;font-size:1.0625rem;overflow-wrap:anywhere}
+.profile-bio.is-empty{color:#A7F3D0;font-style:italic}
+.profile-school{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 var(--space-4);padding:0;list-style:none}
+.profile-school li{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 12px;border-radius:999px;
+  background:rgb(255 255 255 / 10%);border:1px solid rgb(167 243 208 / 30%);color:#ECFDF5;font-size:.875rem;overflow-wrap:anywhere}
+.profile-icon{flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.icon-school{--icon:url(icons/school.svg)}.icon-programme{--icon:url(icons/courses.svg)}.icon-level{--icon:url(icons/grades.svg)}
+.profile-actions{margin-top:0}
+.main-content .profile-hero .button{background:#ECFDF5;border-color:#ECFDF5;color:#064E3B}
+.main-content .profile-hero .button.secondary{background:transparent;border-color:#A7F3D0;color:#ECFDF5}
+.main-content .profile-hero .button:hover{background:#D1FAE5;color:#022C22}
+.main-content .profile-hero .button.secondary:hover{background:rgb(255 255 255 / 10%);color:#FFFFFF}
+.main-content .profile-hero :focus-visible{outline-color:#FDE68A}
+.profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-6)}
+.profile-grid>.profile-panel{margin:0;min-width:0}
+.profile-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 var(--space-4)}
+.profile-stat{min-width:0;padding:14px 16px;border-radius:16px;background:var(--tint-1);border:1px solid var(--tint-1-edge);color:var(--tint-1-ink)}
+.profile-stat dt{font-size:.75rem;font-weight:700}
+.profile-stat dd{margin:4px 0 0}
+.profile-stat strong{font-size:1.75rem;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--color-text)}
+.profile-stat span{font-weight:600}
+.profile-stat-note{font-size:.8125rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.profile-stat meter{width:5rem;height:10px}
+.profile-account{display:grid;gap:12px;margin:0 0 var(--space-4)}
+.profile-account>div{display:grid;grid-template-columns:9rem minmax(0,1fr);gap:12px;padding-bottom:12px;border-bottom:1px solid var(--color-border-subtle)}
+.profile-account dt{color:var(--color-text-muted);font-size:.875rem;font-weight:650}
+.profile-account dd{margin:0;overflow-wrap:anywhere}
+.main-content .profile-account dd a{display:inline;min-height:0;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;
+  color:var(--color-primary);font-weight:650;text-decoration:underline;text-underline-offset:2px}
+.profile-photo-status:empty{display:none}
+.profile-remove{margin:0}
+@media (max-width:900px){.profile-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .profile-hero{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;padding:var(--space-6) var(--space-4)}
+  .profile-school,.profile-actions{justify-content:center}
+  .profile-photo-wrap{width:112px;height:112px}
+  .profile-account>div{grid-template-columns:minmax(0,1fr);gap:2px}
+}
+@media (forced-colors:active){.profile-hero{border:2px solid CanvasText}.profile-icon{background:CanvasText}}
+@media print{.profile-photo-pen,.profile-photo-help,.profile-photo-save,.profile-remove,.profile-actions{display:none}}

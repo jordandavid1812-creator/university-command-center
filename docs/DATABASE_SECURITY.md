@@ -296,3 +296,21 @@ deletes daily tasks first. Adds are serialised per student with an advisory lock
 and tasks more than 7 days old are deleted when the student adds a new one, so a student holds at
 most 80. A ticked task counts as a study day (the dashboard's single UNION read); nothing else reads
 the table. Backups, the data export and the privacy notice include it.
+
+## Profile photo and bio (academics.0034 / 0035)
+
+`academics_profilephoto` holds at most one small picture per student (a unique owner foreign key to
+`accounts_student`): its type (`image/jpeg`, `image/png` or `image/webp`), its size and the bytes.
+Check constraints refuse any other type, a size outside 1 byte to 1 MiB, and a size that does not
+match the stored bytes. It has forced RLS with the usual `student_owner` policy. The runtime role gets
+SELECT, INSERT and DELETE only: a new photo replaces the old one (delete then insert, one transaction)
+and a stored photo is never edited. The startup check refuses any UPDATE on it and missing forced RLS
+(still 12 older tables plus the Mistake bank, daily tasks and profile photos, checked by name). The
+auth role has no access (`accounts.boundary` refuses it). `ucc_security.delete_my_account()`
+(replaced in 0035) deletes the photo first. Before storing, `academics/photos.py` checks the bytes
+really are a JPEG, PNG or WebP picture and removes hidden metadata (EXIF/GPS, XMP, comments, text
+chunks). Backups include the table; the data export lists only the photo's type, size and date.
+
+`academics_studentprofile.bio` is an optional one-line "about me" of up to 160 characters. A check
+constraint (`profile_bio_clean`) refuses leading or trailing spaces and control characters such as
+new lines. The runtime role may UPDATE it (granted once the column exists, like the grade scale).

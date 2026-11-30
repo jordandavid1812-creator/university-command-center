@@ -1,5 +1,5 @@
 from django.urls import path
-from . import ai_views, mistake_views, notice, seo, task_views, views
+from . import ai_views, mistake_views, notice, profile_views, seo, task_views, views
 
 app_name = 'student_web'
 urlpatterns = [
@@ -18,6 +18,10 @@ urlpatterns = [
     path('planner/projection/', views.planner_projection, name='planner-projection'),
     path('planner/suggest/', views.planner_suggest, name='planner-suggest'),
     path('performance/print/', views.standing_print, name='standing-print'),
+    path('profile/', profile_views.profile_page, name='profile'),
+    path('profile/photo/', profile_views.photo, name='profile-photo'),
+    path('profile/photo/upload/', profile_views.photo_upload, name='profile-photo-upload'),
+    path('profile/photo/remove/', profile_views.photo_remove, name='profile-photo-remove'),
     path('settings/', views.settings, name='settings'),
     path('settings/full-name/', views.full_name_edit, name='full-name'),
     path('settings/delete-account/', views.account_delete, name='account-delete'),

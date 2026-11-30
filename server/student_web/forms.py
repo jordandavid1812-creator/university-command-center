@@ -280,10 +280,12 @@ class ProfileForm(StrictForm):
     programme = forms.CharField(max_length=150, required=False, label='Programme',
                                 help_text='For example, B.Sc. Computer Science.')
     level = forms.ChoiceField(required=False, label='Current level', choices=[('', 'Not set')] + LEVEL_CHOICES)
+    bio = forms.CharField(max_length=160, required=False, label='Short bio',
+                          help_text='One line about you, up to 160 characters. Only you can see it.')
 
     def clean(self):
         values = super().clean()
-        for name in ('display_name', 'institution', 'programme'):
+        for name in ('display_name', 'institution', 'programme', 'bio'):
             if any(ord(character) < 32 or 127 <= ord(character) <= 159 for character in values.get(name) or ''):
                 self.add_error(name, 'Remove unsupported control characters.')
         return values
@@ -588,3 +590,8 @@ class QuickStartForm(StrictForm):
             raise forms.ValidationError('Add at least one course with its credit units.')
         data['courses'] = courses
         return data
+
+
+class PhotoForm(StrictForm):
+    """Profile photo upload (owner's choice). The bytes are checked by academics.photos, not by name."""
+    photo = forms.FileField(label='Choose a photo', help_text='JPG, PNG or WebP, up to 1 MB. Only you can see it.')

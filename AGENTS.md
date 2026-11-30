@@ -220,3 +220,7 @@ quizzes are built from the student's own saved quizzes and never call an AI prov
 Daily tasks (owner's choice): academics_dailytask keeps forced RLS, runtime UPDATE only on done/updated_at,
 10 a day, deleted after 7 days on the next add; a ticked task counts only as a study day. The CGPA scale,
 planner and what-if panels on the Command Centre read the page's numbers and save nothing.
+Profile page (owner's choice): /profile/ is owner-only. academics_profilephoto keeps forced RLS, a unique
+owner FK, type/size checks and no runtime UPDATE (replace = delete + insert); photos are checked by
+their bytes and stripped of metadata in academics/photos.py, never served from another student's row, and
+never exported. The bio is one clean line (profile_bio_clean). Change password stays in Settings.
