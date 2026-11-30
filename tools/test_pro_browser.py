@@ -75,6 +75,17 @@ class ProBrowserTests(unittest.TestCase):
                             pair = foundation.FoundationBrowserTests.painted_colors(self, page.locator(selector).first)
                             self.assertGreaterEqual(redesign.contrast(pair), 4.5, (joined, scheme, width, selector, pair))
 
+    def test_on_laptops_the_features_are_cards_and_no_text_spills_out(self):
+        for width in (1024, 1280, 1366, 1920):
+            with self.subTest(width=width):
+                page = self.open(width=width)
+                columns = page.evaluate("getComputedStyle(document.querySelector('.pro-compare tbody')).gridTemplateColumns")
+                self.assertGreaterEqual(len(columns.split()), 2, (width, columns))  # at least two cards per row
+                spilled = page.evaluate("""() => [...document.querySelectorAll('.pro-compare tbody th, .pro-compare tbody td')]
+                    .filter(cell => { const card = cell.closest('tr').getBoundingClientRect(), box = cell.getBoundingClientRect();
+                                      return cell.scrollWidth > cell.clientWidth + 1 || box.right > card.right + 1; }).length""")
+                self.assertEqual(spilled, 0, width)
+
     def test_the_join_button_is_easy_to_tap_on_phones(self):
         page = self.open(width=390)
         box = page.get_by_role('button', name='Join the waitlist').bounding_box()
