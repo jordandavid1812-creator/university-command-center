@@ -71,3 +71,56 @@
 .class-aims { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-bottom:var(--space-5); }
 .class-aims p { flex-basis:100%; margin:0; }
 @media print { .class-marker, .class-marker span { background:#000; color:#fff; } }
+
+/* Class standing ladder (owner's choice): the class-band table drawn as a vertical milestone track,
+   highest class at the top. A rail runs through the band dots; bands you have reached are emerald,
+   your current band glows, and the next class up (your next goal) has a glowing emerald ring. The glow is
+   steady, not animated, so the page settles straight away. The
+   table stays a real table, so screen readers still read class, from and up to. */
+.milestone-track{min-width:0;border-collapse:separate;border-spacing:0}
+.milestone-track thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.milestone-track th,.milestone-track td{border:0;padding:14px 12px;background:none}
+.milestone-track tbody th{position:relative;padding-left:3.25rem;min-width:0}
+.milestone-track tbody td{color:var(--color-text-muted);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.milestone-track tbody td:first-of-type::before{content:"from ";font-size:.75rem}
+.milestone-track tbody th::before{content:"";position:absolute;left:calc(1.25rem - 1px);top:0;bottom:0;width:2px;background:var(--color-border-control)}
+.milestone-track tbody tr:first-child th::before{top:50%}
+.milestone-track tbody tr:last-child th::before{bottom:50%}
+.milestone-track tr.is-reached th::before,.milestone-track tr.is-current th::before{background:#10B981}
+.milestone-track tr.is-current th::before{top:50%}
+.milestone-track tr.is-current:last-child th::before{display:none}
+.milestone-track .class-swatch{position:absolute;left:1.25rem;top:50%;z-index:1;width:14px;height:14px;margin:0;border-radius:50%;
+  transform:translate(-50%,-50%);background:var(--color-surface);border:2px solid var(--color-border-control);box-sizing:border-box}
+.milestone-track tr.is-reached .class-swatch{background:#10B981;border-color:#10B981}
+.milestone-track tr.is-current .class-swatch{width:22px;height:22px;background:#10B981;border:3px solid var(--color-surface);
+  box-shadow:0 0 0 3px #10B981,0 0 18px 4px rgb(16 185 129 / 55%)}
+.milestone-track tr.is-target .class-swatch{width:20px;height:20px;background:var(--color-surface);border:3px solid #10B981;
+  box-shadow:0 0 14px 3px rgb(16 185 129 / 45%)}
+.milestone-track tr.is-current th,.milestone-track tr.is-current td{background:var(--tint-1);color:var(--tint-1-ink)}
+.milestone-track tr.is-current th{border-radius:14px 0 0 14px}
+.milestone-track tr.is-current td:last-child{border-radius:0 14px 14px 0}
+.milestone-track .badge{margin-left:6px}
+.badge.milestone-target{background:var(--color-surface);color:var(--tint-1-ink);border:1px solid #10B981}
+@media print{.milestone-track .class-swatch{box-shadow:none !important}}
+@media (forced-colors:active){.milestone-track tr.is-current .class-swatch,.milestone-track tr.is-reached .class-swatch{background:CanvasText}}
+/* Phones: each band is one row of the track; the name sits on top and "from / below" wrap under it,
+   so every label (Pass, Third, 2:2, 2:1, First) and gap fits with nothing cut off or scrolled. */
+@media (max-width:767.98px){
+.table-scroll:has(>.milestone-track){overflow:visible}
+.milestone-track,.milestone-track :is(caption,tbody,tr){display:block;width:100%}
+.milestone-track tbody tr{position:relative;padding:12px 8px 12px 3.25rem;border-radius:14px}
+.milestone-track tbody :is(th,td){display:inline;position:static;padding:0;background:none;white-space:normal}
+.milestone-track tbody th{display:block;margin-bottom:4px;overflow-wrap:anywhere}
+.milestone-track tbody td{text-align:left;font-size:.875rem}
+.milestone-track tbody td+td::before{content:" · "}
+.milestone-track tr.is-current{background:var(--tint-1);color:var(--tint-1-ink)}
+.milestone-track tr.is-current :is(th,td){background:none}
+.milestone-track .badge{display:inline-block;margin:4px 0 0;white-space:normal}
+}
+/* Phones: labels for cells whose markup older tests pin exactly (no data-label on them). */
+@media (max-width:767.98px){
+.main-content .table-scroll :is(.grade-table td,.working-table tbody td:nth-of-type(4)){display:flow-root;padding-left:8.5rem}
+:is(.grade-table td,.working-table tbody td:nth-of-type(4))::before{float:left;width:8rem;margin-left:-8.5rem;color:var(--color-text-muted);font-size:.75rem;font-weight:650}
+.grade-table td::before{content:"Grade points"}
+.working-table tbody td:nth-of-type(4)::before{content:"Quality points"}
+}

@@ -7,9 +7,10 @@ from django.db import DatabaseError, connections, transaction
 from django.utils import timezone
 from academics import services
 from academics.ownership import OwnershipRequired
-from academics.services import (ai, class_sessions, delete_account, materials, mistakes, profiles, search_texts, study_plans)
+from academics.services import (ai, class_sessions, daily_tasks, delete_account, materials, mistakes, profiles, search_texts, study_plans)
 from accounts.models import Student
 from .base import StudentSecurityCase
+from .photo_samples import png
 
 # Every table that refers to accounts_student, and its column. The test below checks this list
 # against the database's own foreign keys, so a new table cannot be forgotten.
@@ -21,6 +22,9 @@ OWNED = {
     'academics_studytopic': 'owner_id', 'accounts_accounttoken': 'student_id', 'accounts_trusteddevice': 'student_id',
     'accounts_devicegeneration': 'student_id', 'accounts_signupcode': 'student_id',
     'academics_quizmistake': 'owner_id',
+    'academics_dailytask': 'owner_id',
+    'academics_profilephoto': 'owner_id',
+    'accounts_usernamehold': 'student_id',
 }
 
 
@@ -51,6 +55,8 @@ class AccountDeletionTests(StudentSecurityCase):
                 {'question': f'Synthetic {n}?', 'options': ['A', 'B', 'C', 'D'], 'correct': 0, 'reason': 'Synthetic.'}
                 for n in range(5)]})
             mistakes.add(identity, quiz.pk, [0], 5)
+            daily_tasks.add(identity, f'Synthetic {who} task', date(2026, 11, 29))  # academics.0031/0032
+            services.profile_photos.replace(identity, png())  # academics.0034/0035
             self.account_rows(getattr(self, f'student_{who}').pk, who)
 
     def account_rows(self, student_id, label):
@@ -67,6 +73,9 @@ class AccountDeletionTests(StudentSecurityCase):
             cursor.execute("""INSERT INTO accounts_signupcode (id, digest, created_at, expires_at, attempts, student_id)
                               VALUES (%s, %s, %s, %s, 0, %s)""",
                            [uuid.uuid4(), hexdigest('code' + label), now, now + timedelta(minutes=1), student_id])
+            # A username given up recently (accounts.0009, academics.0036).
+            cursor.execute("""INSERT INTO accounts_usernamehold (id, username_key, created_at, expires_at, student_id)
+                              VALUES (%s, %s, %s, %s, %s)""", [uuid.uuid4(), f'old-{label}', now, now + timedelta(days=30), student_id])
 
     def counts(self, student_id):
         """Real rows per table for one student. Row-level security is forced even on the table owner,

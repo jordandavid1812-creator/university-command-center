@@ -125,7 +125,7 @@ side channel or denial-of-service attempt.
 | --- | --- |
 | Cluster DBA | Creates separate roles/database. Superusers and BYPASSRLS roles can bypass RLS; never use them for application requests. Keep credentials outside the runtime process. |
 | Migrator | Owns the dedicated DB/schema/tables/private verifier/key. No SUPERUSER, BYPASSRLS, CREATEROLE or role memberships. Normal provisioning does not require CREATEDB. FORCE RLS applies, but the owner can alter schema/policies and read keys, so it is still privileged and must never serve requests. |
-| Runtime | LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE, no memberships or owned objects. CONNECT, schema USAGE, verifier EXECUTE and SELECT/INSERT/DELETE plus column-limited UPDATE on ONLY the academic tables (semester, course, assignment, and since study materials, studymaterial and materialfile, which has no UPDATE at all; studentprofile has SELECT/INSERT and column-limited UPDATE, never DELETE; the AI ledger studyairequest has SELECT/INSERT and UPDATE of only status, error_category and updated_at, never DELETE; studyairesult has SELECT/INSERT/DELETE, never UPDATE; the Mistake bank's quizmistake has SELECT/INSERT/DELETE, never UPDATE). No account/key/migration table access, DDL, TRUNCATE or TEMP privileges. |
+| Runtime | LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE, no memberships or owned objects. CONNECT, schema USAGE, verifier EXECUTE and SELECT/INSERT/DELETE plus column-limited UPDATE on ONLY the academic tables (semester, course, assignment, and since study materials, studymaterial and materialfile, which has no UPDATE at all; studentprofile has SELECT/INSERT and column-limited UPDATE, never DELETE; the AI ledger studyairequest has SELECT/INSERT and UPDATE of only status, error_category and updated_at, never DELETE; studyairesult has SELECT/INSERT/DELETE, never UPDATE; the Mistake bank's quizmistake has SELECT/INSERT/DELETE, never UPDATE; daily tasks' dailytask has SELECT/INSERT/DELETE and UPDATE of only done and updated_at). No account/key/migration table access, DDL, TRUNCATE or TEMP privileges. |
 
 `configure_runtime` checks role flags, memberships and object ownership, revokes
 PUBLIC app-database access and schema creation, clears the role's app schema/table
@@ -282,3 +282,35 @@ with the usual `student_owner` policy and a composite same-owner foreign key
 startup check refuses any UPDATE grant or missing forced RLS (13 tables). The auth role has no
 access. `ucc_security.delete_my_account()` (replaced in 0030) deletes mistakes first. Each student
 holds at most 500, enforced under a per-student advisory lock.
+
+## Daily tasks (academics.0031 / 0032)
+
+`academics_dailytask` holds a student's own short to-do items for Today's mission: the day, a
+title of 1 to 120 characters (a check constraint refuses a blank one) and whether it is done. It has
+forced RLS with the usual `student_owner` policy and an owner foreign key to `accounts_student`. The
+runtime role gets SELECT, INSERT and DELETE and UPDATE of only `done` and `updated_at`: a saved title
+or day is never changed. The startup check refuses any other UPDATE column and missing forced RLS
+(still 12 older tables plus the Mistake bank and daily tasks, checked by name). The auth role has no
+access (`accounts.boundary` refuses it). `ucc_security.delete_my_account()` (replaced in 0032)
+deletes daily tasks first. Adds are serialised per student with an advisory lock, at most 10 a day,
+and tasks more than 7 days old are deleted when the student adds a new one, so a student holds at
+most 80. A ticked task counts as a study day (the dashboard's single UNION read); nothing else reads
+the table. Backups, the data export and the privacy notice include it.
+
+## Profile photo and bio (academics.0034 / 0035)
+
+`academics_profilephoto` holds at most one small picture per student (a unique owner foreign key to
+`accounts_student`): its type (`image/jpeg`, `image/png` or `image/webp`), its size and the bytes.
+Check constraints refuse any other type, a size outside 1 byte to 1 MiB, and a size that does not
+match the stored bytes. It has forced RLS with the usual `student_owner` policy. The runtime role gets
+SELECT, INSERT and DELETE only: a new photo replaces the old one (delete then insert, one transaction)
+and a stored photo is never edited. The startup check refuses any UPDATE on it and missing forced RLS
+(still 12 older tables plus the Mistake bank, daily tasks and profile photos, checked by name). The
+auth role has no access (`accounts.boundary` refuses it). `ucc_security.delete_my_account()`
+(replaced in 0035) deletes the photo first. Before storing, `academics/photos.py` checks the bytes
+really are a JPEG, PNG or WebP picture and removes hidden metadata (EXIF/GPS, XMP, comments, text
+chunks). Backups include the table; the data export lists only the photo's type, size and date.
+
+`academics_studentprofile.bio` is an optional one-line "about me" of up to 160 characters. A check
+constraint (`profile_bio_clean`) refuses leading or trailing spaces and control characters such as
+new lines. The runtime role may UPDATE it (granted once the column exists, like the grade scale).

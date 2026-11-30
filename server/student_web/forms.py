@@ -114,6 +114,21 @@ class ClassSessionForm(StrictForm):
         return values
 
 
+class TimetableViewForm(StrictForm):
+    """The timetable's view and day, from links (GET). Anything else is refused."""
+    view = forms.ChoiceField(required=False, choices=[('', ''), ('day', 'Day view'), ('week', 'Week grid')])
+    day = forms.TypedChoiceField(required=False, coerce=int, empty_value=None, choices=[('', '')] + [(str(n), name) for n, name in WEEKDAYS])
+
+
+class StudySessionPrefill(forms.Form):
+    """Values a free study window passes to "Add class" (GET): day, times and the study-block type.
+    Only used to fill the form in; invalid values are simply ignored."""
+    weekday = forms.TypedChoiceField(coerce=int, choices=[(str(n), name) for n, name in WEEKDAYS])
+    start_time = forms.TimeField(input_formats=['%H:%M'])
+    end_time = forms.TimeField(input_formats=['%H:%M'])
+    kind = forms.ChoiceField(choices=CLASS_KINDS)
+
+
 class StudyPlanForm(StrictForm):
     """A new study plan: a course's exam date, revision days and the topics, one per line."""
     course_id = forms.TypedChoiceField(coerce=uuid.UUID, label='Course', help_text='Only your courses are available.')
@@ -232,6 +247,19 @@ class AccountDeleteForm(StrictForm):
         return 'DELETE'
 
 
+class UsernameChangeForm(StrictForm):
+    """Changing your username (owner's choice). The password guards the account."""
+    new_username = forms.RegexField(r'\A[A-Za-z0-9][A-Za-z0-9_.-]{2,29}\Z', max_length=30, label='New username',
+                                    help_text='3–30 letters, numbers, dots, dashes or underscores. Capitals do not make '
+                                              'a different name: if David is taken, david is too.',
+                                    error_messages={'invalid': 'Use 3–30 letters, numbers, dots, dashes or underscores, '
+                                                               'starting with a letter or number.'},
+                                    widget=forms.TextInput(attrs={'autocomplete': 'username', 'autocapitalize': 'none',
+                                                                  'spellcheck': 'false'}))
+    password = forms.CharField(label='Your password', strip=False, max_length=128,
+                               widget=forms.PasswordInput(attrs={'autocomplete': 'current-password'}))
+
+
 class EmailChangeForm(StrictForm):
     """Launch step F, part 2: ask for a code at the new address. The password guards the account."""
     password = forms.CharField(label='Your password', strip=False, max_length=128,
@@ -265,10 +293,12 @@ class ProfileForm(StrictForm):
     programme = forms.CharField(max_length=150, required=False, label='Programme',
                                 help_text='For example, B.Sc. Computer Science.')
     level = forms.ChoiceField(required=False, label='Current level', choices=[('', 'Not set')] + LEVEL_CHOICES)
+    bio = forms.CharField(max_length=160, required=False, label='Short bio',
+                          help_text='One line about you, up to 160 characters. Only you can see it.')
 
     def clean(self):
         values = super().clean()
-        for name in ('display_name', 'institution', 'programme'):
+        for name in ('display_name', 'institution', 'programme', 'bio'):
             if any(ord(character) < 32 or 127 <= ord(character) <= 159 for character in values.get(name) or ''):
                 self.add_error(name, 'Remove unsupported control characters.')
         return values
@@ -323,8 +353,9 @@ class PredictorForm(StrictForm):
             raise WorkspaceLimit('The predictor supports 200 courses at a time. Choose a semester to narrow the selection.')
         super().__init__(*args, **kwargs)
         for course in courses:
+            # Radio pills (owner's choice): one tap per grade, "Skip" leaves the course out.
             self.fields['grade_' + course.pk.hex] = forms.ChoiceField(
-                required=False, label=f'{course.normalized_code} · {course.name}',
+                required=False, label=f'{course.normalized_code} · {course.name}', initial='', widget=forms.RadioSelect,
                 help_text=f'{course.credit_units.normalize():f} credits · hypothetical only',
                 choices=[('', 'Do not include')] + [(g, g) for g in policy.grade_points])
 
@@ -572,3 +603,8 @@ class QuickStartForm(StrictForm):
             raise forms.ValidationError('Add at least one course with its credit units.')
         data['courses'] = courses
         return data
+
+
+class PhotoForm(StrictForm):
+    """Profile photo upload (owner's choice). The bytes are checked by academics.photos, not by name."""
+    photo = forms.FileField(label='Choose a photo', help_text='JPG, PNG or WebP, up to 1 MB. Only you can see it.')

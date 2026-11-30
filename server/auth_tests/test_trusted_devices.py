@@ -353,7 +353,9 @@ class DeviceIdentityBindingTests(DeviceCase):
     def setUp(self):
         super().setUp()
         self.upper = self.account('Jordan', 'jordan-upper@example.invalid')
-        self.lower = self.account('jordan', 'jordan-lower@example.invalid')
+        # Owner's choice (accounts.0008): usernames are unique ignoring capitals, so "jordan" can no
+        # longer be a second account. The other account is now a separate student.
+        self.lower = self.account('jordan-b', 'jordan-lower@example.invalid')
 
     def account(self, username, email):
         return Student.objects.db_manager('default').create_user(
@@ -364,10 +366,14 @@ class DeviceIdentityBindingTests(DeviceCase):
         student = StudentBackend().authenticate(None, username=username, password=PASSWORD)
         return student.pk if student else None
 
-    def test_case_distinct_accounts_exist_and_backend_distinguishes_them(self):
+    def test_case_variants_cannot_be_accounts_and_backend_needs_the_exact_spelling(self):
+        from django.db import IntegrityError, transaction
+        with self.assertRaises(IntegrityError), transaction.atomic(using='default'):
+            Student(username='jordan', email='jordan-lower@example.invalid').save(using='default', force_insert=True)
         self.assertNotEqual(self.upper.pk, self.lower.pk)
         self.assertEqual(self.authenticated('Jordan'), self.upper.pk)
-        self.assertEqual(self.authenticated('jordan'), self.lower.pk)
+        self.assertEqual(self.authenticated('jordan-b'), self.lower.pk)
+        self.assertIsNone(self.authenticated('jordan'))
         self.assertIsNone(self.authenticated('JORDAN'))
 
     def test_device_for_one_case_variant_never_selects_another_accounts_lane(self):
@@ -430,9 +436,9 @@ class DeviceIdentityBindingTests(DeviceCase):
         victim_device = self.issue(student=self.lower)
         attacker_device = self.issue(student=self.upper)
         forged = devices.cookie_value(devices.new_identifier())
-        self.assertFalse(devices.check(forged, 'jordan').selects_trusted_limits)
-        self.assertFalse(devices.check(attacker_device.cookie, 'jordan').selects_trusted_limits)
-        self.assertTrue(devices.check(victim_device.cookie, 'jordan').selects_trusted_limits)
+        self.assertFalse(devices.check(forged, 'jordan-b').selects_trusted_limits)
+        self.assertFalse(devices.check(attacker_device.cookie, 'jordan-b').selects_trusted_limits)
+        self.assertTrue(devices.check(victim_device.cookie, 'jordan-b').selects_trusted_limits)
 
     def test_binding_is_the_student_foreign_key_not_a_username_hash(self):
         names = {field.name for field in TrustedDevice._meta.get_fields()}

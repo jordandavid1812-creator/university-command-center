@@ -17,7 +17,9 @@ from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 from .models import (GRADING_SCALES, AI_ERROR_CATEGORIES, AI_MODEL_PATTERN, MAX_AI_RESULT_BYTES, Assignment, ClassSession, Course, MaterialFile, MaterialText,
                      Semester, StudentProfile, StudyAiRequest, StudyAiResult, StudyMaterial, StudyPlan, StudyTopic,
-                     MAX_MISTAKES_PER_STUDENT, MAX_QUIZ_QUESTION_INDEX, QuizMistake)
+                     MAX_MISTAKES_PER_STUDENT, MAX_QUIZ_QUESTION_INDEX, QuizMistake,
+                     DailyTask, MAX_DAILY_TASKS, MAX_DAILY_TASK_CHARACTERS, DAILY_TASK_KEEP_DAYS, ProfilePhoto)
+from . import photos as photo_checks
 from .ownership import database_alias, require_identity, student_transaction
 
 
@@ -403,7 +405,7 @@ class SearchTexts:
 search_texts = SearchTexts()
 
 
-PROFILE_FIELDS = {"display_name", "institution", "programme", "level"}
+PROFILE_FIELDS = {"display_name", "institution", "programme", "level", "bio"}
 CLASS_BAND_FIELDS = ("first_class_min", "second_upper_min", "second_lower_min", "third_class_min", "pass_min")
 profiles = ProfileRecords(StudentProfile, PROFILE_FIELDS | set(CLASS_BAND_FIELDS))
 
@@ -705,6 +707,12 @@ class Mistakes:
             if not deleted:
                 raise RecordNotFound()
 
+    def count(self, identity, result_id=None):
+        """How many questions are saved: all of the student's, or those from one saved quiz."""
+        with student_transaction(identity):
+            mine = self._mistakes(require_identity(identity))
+            return (mine.filter(result_id=record_id(result_id)) if result_id is not None else mine).count()
+
     def clear(self, identity):
         with student_transaction(identity):
             deleted, _ = self._mistakes(require_identity(identity)).delete()
@@ -712,6 +720,115 @@ class Mistakes:
 
 
 mistakes = Mistakes()
+
+
+class DailyTaskLimit(Exception):
+    def __init__(self):
+        super().__init__(f"You can add up to {MAX_DAILY_TASKS} tasks a day.")
+
+
+def clean_task_title(value):
+    """A daily task title: one line of 1 to 120 visible characters, no control characters."""
+    if not isinstance(value, str):
+        raise InvalidRecord()
+    title = " ".join(value.split())
+    if not title or len(title) > MAX_DAILY_TASK_CHARACTERS or not title.isprintable():
+        raise InvalidRecord()
+    return title
+
+
+class DailyTasks:
+    """Daily tasks (owner's choice): short to-do items a student adds to Today's mission. Each
+    belongs to one calendar day; they can be ticked, unticked or removed, and tasks older than
+    DAILY_TASK_KEEP_DAYS days are removed when the student adds a new one."""
+
+    def _tasks(self, owner):
+        return DailyTask.objects.using(database_alias()).filter(owner_id=owner)
+
+    def add(self, identity, title, today):
+        title = clean_task_title(title)
+        with student_transaction(identity):
+            owner = require_identity(identity)
+            # One student's adds are serialised, so the daily limit cannot be passed by racing requests.
+            with connections[database_alias()].cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", ["ucc-daily-tasks:" + str(owner)])
+            mine = self._tasks(owner)
+            mine.filter(day__lt=today - timedelta(days=DAILY_TASK_KEEP_DAYS)).delete()
+            if mine.filter(day=today).count() >= MAX_DAILY_TASKS:
+                raise DailyTaskLimit()
+            return DailyTask.objects.using(database_alias()).create(owner_id=owner, day=today, title=title)
+
+    def set_done(self, identity, identifier, done):
+        if type(done) is not bool:
+            raise InvalidRecord()
+        with student_transaction(identity):
+            changed = self._tasks(require_identity(identity)).filter(pk=record_id(identifier)).update(
+                done=done, updated_at=timezone.now())
+            if not changed:
+                raise RecordNotFound()
+
+    def remove(self, identity, identifier):
+        with student_transaction(identity):
+            deleted, _ = self._tasks(require_identity(identity)).filter(pk=record_id(identifier)).delete()
+            if not deleted:
+                raise RecordNotFound()
+
+
+daily_tasks = DailyTasks()
+
+
+class PhotoRejected(ValueError):
+    """The upload is not a usable picture: reason is "type", "size" or "damaged"."""
+    def __init__(self, reason):
+        super().__init__("Photo rejected.")
+        self.reason = reason
+
+
+class ProfilePhotos:
+    """Profile photo (owner's choice): at most one small picture per student, shown only to them.
+    A new picture replaces the old one in one transaction; a stored picture is never edited."""
+
+    def _photos(self, owner):
+        return ProfilePhoto.objects.using(database_alias()).filter(owner_id=owner)
+
+    def stamp(self, identity):
+        """When the photo last changed (for cache-busting links), or None when there is none."""
+        with student_transaction(identity):
+            return self._photos(require_identity(identity)).values_list("updated_at", flat=True).first()
+
+    def version(self, identity):
+        """(updated_at, size) of the photo without reading the picture, or None."""
+        with student_transaction(identity):
+            return self._photos(require_identity(identity)).values_list("updated_at", "size").first()
+
+    def current(self, identity):
+        """(content_type, bytes, updated_at) of the student's photo, or None."""
+        with student_transaction(identity):
+            row = self._photos(require_identity(identity)).values_list("content_type", "content", "updated_at").first()
+            return (row[0], bytes(row[1]), row[2]) if row else None
+
+    def replace(self, identity, content):
+        try:
+            content_type, cleaned = photo_checks.clean(content)
+        except photo_checks.PhotoRejected as rejected:
+            raise PhotoRejected(rejected.reason) from None
+        try:
+            with student_transaction(identity):
+                owner = require_identity(identity)
+                self._photos(owner).delete()
+                return ProfilePhoto.objects.using(database_alias()).create(
+                    owner_id=owner, content_type=content_type, size=len(cleaned), content=cleaned)
+        except IntegrityError:
+            raise InvalidRecord() from None
+
+    def remove(self, identity):
+        """Removes the photo; returns True when there was one."""
+        with student_transaction(identity):
+            deleted, _ = self._photos(require_identity(identity)).delete()
+            return bool(deleted)
+
+
+profile_photos = ProfilePhotos()
 
 
 def delete_account(identity):

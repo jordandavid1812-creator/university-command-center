@@ -52,6 +52,25 @@ Cards (`.panel`, `.metric`, `.ai-tool-card`) are frosted glass over a solid canv
 
 The public welcome page (`landing.css`) uses the same tokens. Soft emerald glows (`--aurora-a/b/c`, dimmer and more luminous in `theme-dark.css`) sit behind the page so the glass has something to blur. Features are a bento grid of glass cards and the steps are glass cards. The final call to action is a deep emerald panel (`#064E3B`, text `#ECFDF5`/`#C7F0DF`) with a mint `#34D399` button. The browser text-contrast check finds no failures there in either mode, at desktop or phone width.
 
+### Command Centre (dashboard only)
+
+The Command Centre (`command.css`) uses its own flat tokens on `.command-centre`, light in `command.css` and dark in `theme-dark.css`. No gradients, no blur: one 1px border per card.
+
+| Token | Light | Dark | Rule |
+| --- | --- | --- | --- |
+| page | site canvas | `#0A1410` | Dark only, on the dashboard page (`body:has(.command-centre)`). |
+| `--cc-surface` | `#FFFFFF` | `#101E18` | Cards. |
+| `--cc-raised` | `#F1F6F3` | `#15261F` | Panels, chips, hovered cards. |
+| `--cc-line` / `--cc-line-strong` | `#D6E3DC` / `#9DB5A9` | `#22382E` / `#3B5A4C` | Card borders / inputs and outlined buttons. |
+| `--cc-ink` / `--cc-muted` | `#0B2A20` / `#4B6158` | `#ECFDF5` / `#A9BDB4` | Text. |
+| `--cc-fill` / `--cc-rail` | `#17855A` / `#E2ECE7` | `#86E3B7` / `#22382E` | Scale fill and track, ring, XP bar, ticks. |
+| `--cc-amber` / `--cc-amber-soft` / `--cc-amber-ink` | `#A66A12` / `#F6E7C8` / `#7A4F06` | `#E8B75C` / `#3A2F18` / `#F2C979` | The First Class tier, XP badges, "What if". |
+| mint button | `#86E3B7`, text `#053B2D` | same | "Plan the grades you need", "Add". |
+
+Contrast (unrounded, threshold 4.5 for text, 3 for the scale): light ink 15.37, muted 6.67 (6.10 on raised), mint button 8.19, amber ink 5.83 on amber-soft, link 6.55, fill on rail 3.83, amber fill on amber-soft 3.66. Dark ink 16.33, muted 8.70 (8.00 on raised), amber ink 8.38, link 11.21, fill on rail 8.18, amber fill 7.10. `tools/test_cgpa_scale_browser.py` checks the rendered text in both modes at 320px and 1280px.
+
+Typography on the dashboard only (self-hosted in `student_web/static/student_web/fonts-cc/`, SIL Open Font License, about 99 KB): **Fraunces** 600 for the CGPA (tabular figures) and "Today's mission", Fraunces 500 italic for the class; **Plus Jakarta Sans** 400/600/700 for the rest of the Command Centre; **JetBrains Mono** 500 for the scale's handle and ticks, typed numbers, XP and the +XP badges.
+
 GPA, CGPA and credit-unit figures (metrics, dashboard numbers, table cells and definition values) use `font-variant-numeric: tabular-nums`, so digits line up in columns.
 
 Blended contrast, text on glass over the canvas (unrounded, threshold 4.5): light text 16.15, muted 5.88–6.39 across the four tints, primary 6.59, amber ink on amber glass 7.05. Dark text 16.59, muted 8.90–9.63, primary 10.14, text on `--color-surface` 16.35, control boundary on surface 5.44. The rendered dark-mode contrast of every visible text element is still checked in `tools/test_frontend_foundation_browser.py`, and card contrast in `tools/test_redesign_browser.py`.

@@ -20,11 +20,15 @@ def document(records, account, exported_at):
         "profile": None if profile is None else {
             "display_name": profile.display_name, "institution": profile.institution,
             "programme": profile.programme, "level": profile.level,
-            "grading_scale": profile.grading_scale,
+            "grading_scale": profile.grading_scale, "bio": profile.bio,
             # Own class-of-degree bands as exact decimal strings, or null when the common guide is used.
             "class_bands": None if profile.first_class_min is None else {
                 name: str(getattr(profile, name)) for name in CLASS_BAND_FIELDS},
         },
+        # The photo itself is not included (like study files), only that there is one.
+        "profile_photo": None if not records.get("photo") else {
+            "content_type": records["photo"]["content_type"], "size_bytes": records["photo"]["size"],
+            "updated_at": _when(records["photo"]["updated_at"])},
         "semesters": [{"id": str(s.pk), "label": s.label, "display_order": s.display_order,
                        "created_at": _when(s.created_at)} for s in records["semesters"]],
         "courses": [{"id": str(c.pk), "semester_id": str(c.semester_id), "code": c.original_code,
@@ -50,6 +54,9 @@ def document(records, account, exported_at):
         # Mistake bank: which saved quiz (ai_results id) and which question (1 = first) was saved.
         "quiz_mistakes": [{"id": str(m.pk), "ai_result_id": str(m.result_id), "question_number": m.question_index + 1,
                            "created_at": _when(m.created_at)} for m in records.get("mistakes", [])],
+        # Your own daily tasks from the Command Centre (the last 7 days are kept).
+        "daily_tasks": [{"id": str(t.pk), "day": t.day.isoformat(), "title": t.title, "done": t.done,
+                         "created_at": _when(t.created_at)} for t in records.get("daily_tasks", [])],
         "ai_requests": [{"id": str(r.pk), "tool": r.tool,  # no AI company or model names (owner decision)
                          "status": r.status, "error_category": r.error_category,
                          "characters_sent": r.characters_sent, "truncated": r.truncated,

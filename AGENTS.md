@@ -77,7 +77,7 @@ Preserve Decimal credits and semester UUID grouping; never merge semesters by la
 No calculation formulas were changed. Do not convert database credits through float.
 Do not truncate analyses into misleading partial GPAs or persist hypothetical grades.
 Keep the 255 historical tests unchanged and run web_tests on real PostgreSQL.
-Keep mobile table regions keyboard-scrollable and all forms functional without JavaScript.
+Keep table regions keyboard-focusable (phones show .stack tables as cards, no sideways scroll) and all forms functional without JavaScript.
 Do not deploy, import JSON, add account deletion/email changes or start 4B without a new task.
 
 Milestone 4B: preserve bounded literal search and its owner/semester/status filters.
@@ -200,6 +200,10 @@ Email change (step F, part 2): only through accounts.email_change, after the cur
 code sent to the NEW address (accounts_signupcode rows with new_email). The auth role may UPDATE only
 email (plus the existing password/last_login/email_verified_at/full_name/updated_at) on accounts_student, never
 username, id or is_active. Never reveal whether another account uses an address; tell the old address.
+Username change (owner's choice): only through public.ucc_change_username (accounts.0009, SECURITY DEFINER),
+after the current password; once per 30 days; old names held 30 days in accounts_usernamehold; unique ignoring
+capitals. The auth role may only EXECUTE the three ucc_username functions: still no UPDATE on username and no
+access to accounts_usernamehold; the runtime role gets neither. Email the account after a change.
 
 Self-reported full names: accounts_student.full_name is optional, editable and independent of username.
 Use the existing live-session boundary and auth role; runtime cannot read or update account names.
@@ -217,3 +221,10 @@ browser-only and is never saved. Without options the original quiz prompt is unc
 Mistake bank: academics_quizmistake holds only (saved quiz, question number) pointers with forced RLS,
 a same-owner FK to academics_studyairesult and no runtime UPDATE; at most 500 per student. Practice
 quizzes are built from the student's own saved quizzes and never call an AI provider.
+Daily tasks (owner's choice): academics_dailytask keeps forced RLS, runtime UPDATE only on done/updated_at,
+10 a day, deleted after 7 days on the next add; a ticked task counts only as a study day. The CGPA scale,
+planner and what-if panels on the Command Centre read the page's numbers and save nothing.
+Profile page (owner's choice): /profile/ is owner-only. academics_profilephoto keeps forced RLS, a unique
+owner FK, type/size checks and no runtime UPDATE (replace = delete + insert); photos are checked by
+their bytes and stripped of metadata in academics/photos.py, never served from another student's row, and
+never exported. The bio is one clean line (profile_bio_clean). Change password stays in Settings.

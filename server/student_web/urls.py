@@ -1,5 +1,5 @@
 from django.urls import path
-from . import ai_views, mistake_views, notice, seo, views
+from . import ai_views, mistake_views, notice, profile_views, seo, task_views, views
 
 app_name = 'student_web'
 urlpatterns = [
@@ -18,10 +18,15 @@ urlpatterns = [
     path('planner/projection/', views.planner_projection, name='planner-projection'),
     path('planner/suggest/', views.planner_suggest, name='planner-suggest'),
     path('performance/print/', views.standing_print, name='standing-print'),
+    path('profile/', profile_views.profile_page, name='profile'),
+    path('profile/photo/', profile_views.photo, name='profile-photo'),
+    path('profile/photo/upload/', profile_views.photo_upload, name='profile-photo-upload'),
+    path('profile/photo/remove/', profile_views.photo_remove, name='profile-photo-remove'),
     path('settings/', views.settings, name='settings'),
     path('settings/full-name/', views.full_name_edit, name='full-name'),
     path('settings/delete-account/', views.account_delete, name='account-delete'),
     path('settings/change-email/', views.email_change, name='email-change'),
+    path('settings/username/', views.username_change, name='username-change'),
     path('settings/change-email/confirm/', views.email_change_confirm, name='email-change-confirm'),
     path('settings/display/', views.display_preference, name='display-preference'),
     path('settings/grade-scale/', views.grading_scale, name='grading-scale'),
@@ -52,6 +57,9 @@ urlpatterns = [
     path('ai-results/<uuid:identifier>/delete/', ai_views.result_delete, name='ai-result-delete'),
     path('ai-results/<uuid:identifier>/mistakes/', mistake_views.save, name='mistakes-save'),
     path('mistakes/', mistake_views.bank, name='mistakes'),
+    path('tasks/add/', task_views.add, name='daily-task-add'),
+    path('tasks/<uuid:identifier>/toggle/', task_views.toggle, name='daily-task-toggle'),
+    path('tasks/<uuid:identifier>/remove/', task_views.remove, name='daily-task-remove'),
     path('mistakes/practice/', mistake_views.practice, name='mistakes-practice'),
     path('mistakes/clear/', mistake_views.clear, name='mistakes-clear'),
     path('mistakes/<uuid:identifier>/remove/', mistake_views.remove, name='mistake-remove'),

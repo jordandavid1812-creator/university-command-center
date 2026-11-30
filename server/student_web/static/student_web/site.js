@@ -4,7 +4,7 @@ const siteScript = document.currentScript;
 if (siteScript instanceof HTMLScriptElement && siteScript.src) {
   // Keep site.js's version stamp (?v=...), so each new deployment also refreshes these files.
   const stamp = new URL(siteScript.src).search;
-  for (const name of ['app.js', 'reminders.js', 'share.js', 'command.js']) {
+  for (const name of ['app.js', 'reminders.js', 'share.js', 'command.js', 'theme.js', 'profile.js', 'password.js', 'busy.js']) {
     const url = new URL(name, siteScript.src);
     url.search = stamp;
     import(url.href).catch(() => {});
@@ -27,11 +27,19 @@ document.addEventListener('submit', (event) => {
     return;
   }
   form.setAttribute('aria-busy', 'true');
+  // A disabled button is not sent, so keep the pressed button's choice.
+  const by = event.submitter;
+  if (by instanceof HTMLButtonElement && by.name) {
+    const keep = Object.assign(document.createElement('input'), { type: 'hidden', name: by.name, value: by.value });
+    keep.dataset.busyStatus = 'true';
+    form.appendChild(keep);
+  }
   form.querySelectorAll('button[type="submit"],button:not([type])').forEach((button) => {
     if (!button.disabled) {
       button.dataset.busyOriginal = button.textContent;
       button.disabled = true;
-      button.textContent = 'Working…';
+      // Icon-only buttons keep their icon.
+      if (!button.querySelector('.tool-icon')) button.textContent = 'Working…';
     }
   });
   const status = document.createElement('span');
@@ -45,7 +53,7 @@ document.addEventListener('submit', (event) => {
 // Restore controls after browser back/forward cache navigation.
 window.addEventListener('pageshow', () => {
   document.querySelectorAll('[data-busy-original]').forEach((button) => {
-    button.textContent = button.dataset.busyOriginal;
+    if (!button.querySelector('.tool-icon')) button.textContent = button.dataset.busyOriginal;
     button.disabled = false;
     delete button.dataset.busyOriginal;
   });

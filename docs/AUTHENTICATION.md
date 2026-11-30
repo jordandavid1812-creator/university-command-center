@@ -93,7 +93,14 @@ Account migration `0002_accounttoken_auththrottle_student_email_and_more` adds:
 - Django's standard `django_session` table, enabled by authentication profiles.
 
 New usernames use 3–30 ASCII letters/digits/underscore/dot/hyphen, starting with
-an alphanumeric character, and are case-sensitive. Existing internal username
+an alphanumeric character. Owner's choice (accounts.0008): usernames are **unique
+ignoring capitals**: a unique index on `lower(username)` means that if "David" exists,
+"david" or "DAVID" cannot be registered (open sign-up says the username is taken).
+Existing usernames keep their exact spelling, and signing in still needs that exact
+spelling. Before the index was added, the live database had no two usernames that
+differed only in capitals. Historical test change: `DeviceIdentityBindingTests` used
+"Jordan" and "jordan" as two accounts; the second is now "jordan-b", and the case test
+asserts that "jordan" is refused and never signs in as "Jordan". Existing internal username
 storage remains compatible (150 characters). Email is not a login identifier;
 registration lowercases it and requires it to be unique. Internationalized email
 addresses, social login and username changes are not implemented. Email change: see below.
@@ -536,3 +543,38 @@ Both are on only in the public profiles (`public_site`); off locally and in test
   cookie is essential, so no consent is needed; the privacy notice lists them all, including this
   one (`LEGAL_UPDATED` 23 November 2026). Styles: `notice.css`, loaded only when the bar or the box
   is shown.
+
+
+## Show/hide password
+
+Owner's choice (`frontend/src/password.ts` -> `password.js`, loaded by `site.js`): every
+password box gets an eye button inside it. It shows the password as text and hides it
+again, says "Show password" / "Hide password" with `aria-pressed` and `aria-controls`,
+and switches the box back to hidden before its form is sent, so browsers never save it as
+plain text. It keeps its place when the site's ripple effect marks it (`.has-ripple`).
+Nothing is stored or sent. Without JavaScript the boxes are ordinary password boxes.
+Test: `tools/test_password_eye_browser.py`.
+
+
+## Changing your username
+
+Owner's choice (accounts.0009, `accounts/username_change.py`, `/settings/username/`, linked from the
+profile page). The student types their current password and the new username (rate limited:
+`change-username`). The change happens only in the database function `public.ucc_change_username`,
+SECURITY DEFINER with a fixed `search_path`:
+
+- the format is checked again (3–30 letters, digits, `_ . -`, starting with a letter or digit);
+- at most one change every 30 days (`ucc_username_next_change` tells the page the next date);
+- a name is refused if another account has it, capitals ignored (the `lower(username)` index), or
+  if someone else changed away from it in the last 30 days (`accounts_usernamehold`); the owner may
+  change back;
+- the old name is held for 30 days; expired holds are deleted on the next change;
+- two students asking for the same name at once are serialised with an advisory lock.
+
+`public.ucc_username_available` lets open sign-up refuse held names too. The auth role gets EXECUTE on
+these three functions only (configure_auth_role): it still has no UPDATE on `accounts_student.username`
+(the historical isolation tests are unchanged) and no access to `accounts_usernamehold`; PUBLIC, the
+runtime role and Supabase's Data API get nothing. Sessions, trusted devices (bound to the student id)
+and the password are not touched. A notice is emailed to the account's address. Account deletion
+removes the holds (academics.0036). The holds are security records, not study records, so backups
+leave them out. The privacy notice describes them.

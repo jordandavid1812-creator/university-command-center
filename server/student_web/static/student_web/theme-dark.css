@@ -54,11 +54,17 @@
   --auth-button-shadow:0 4px 12px rgb(0 0 0 / 35%);
 }
 /* Emerald & Brass in the dark: brass text and the class ladder (brand.css). */
-:root { --color-brass-text:#E9CB86; --color-forest:#0B2E26; }
+:root { --color-brass-text:#E9CB86; --color-brass-soft:#3A2F18; --color-forest:#0B2E26; }
+:root { --hero-line:#2C3E35; --hero-cta-line:rgb(134 227 183 / 45%); --chip-line:rgb(255 255 255 / 15%); }
 .ladder-seg.tone-1 { background:#1D332C; } .ladder-seg.tone-2 { background:#24443A; }
 .ladder-seg.tone-3 { background:#2E5A4C; } .ladder-seg.tone-4 { background:#3F7A65; }
 .ladder-pin { background:#F0F5F2; } .ladder-pin::before { background:#F0F5F2; color:#101918; }
 /* Welcome page glows: luminous emerald on obsidian (landing.css). */
 .landing-page { --aurora-a:rgb(52 211 153 / 16%); --aurora-b:rgb(5 150 105 / 18%); --aurora-c:rgb(201 154 60 / 7%); }
-/* Dashboard glows: luminous emerald on obsidian (command.css). */
-.dashboard { --aurora-a:rgb(52 211 153 / 12%); --aurora-b:rgb(5 150 105 / 16%); --aurora-c:rgb(201 154 60 / 6%); }
+/* Command Centre in the dark (command.css): forest surfaces, mint and amber (DESIGN_SYSTEM.md). */
+.command-centre { --cc-surface:#101E18; --cc-raised:#15261F; --cc-line:#22382E; --cc-line-strong:#3B5A4C;
+  --cc-ink:#ECFDF5; --cc-muted:#A9BDB4; --cc-link:#86E3B7; --cc-rail:#22382E; --cc-fill:#86E3B7;
+  --cc-amber:#E8B75C; --cc-amber-soft:#3A2F18; --cc-amber-ink:#F2C979; --cc-focus:#86E3B7; }
+body:has(.command-centre) { --canvas:#0A1410; --color-canvas:#0A1410; }
+/* Timetable study blocks in the dark (timetable.css). */
+:root { --tt-teal:#11302D; --tt-teal-edge:#2E7770; --tt-teal-ink:#9FE7DF; }

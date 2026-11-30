@@ -56,12 +56,13 @@ STATUS_HINTS = {
 
 
 # (tool, name, mark, description, button) for the tools page cards.
+# The AI Study Hub's tool cards (owner's choice: a 2x2 grid with Mistake bank practice as the fourth).
 QUICK_TOOLS = [
-    ("summary", "Summary", "S", "The key points of this file in up to 10 short bullets.", "Create summary"),
-    ("quiz", "Quiz", "Q", "5 to 20 multiple-choice questions at the level you choose, with a score and an "
+    ("quiz", "Interactive Quiz", "quiz", "5 to 20 multiple-choice questions at your level, with a score and an "
      "optional timer.", "Create quiz"),
-    ("flashcards", "Flashcards", "F", "5 to 20 flip cards with piles for what you know and what to review.",
+    ("flashcards", "Flip Flashcards", "cards", "5 to 20 cards to flip and sort into Hard, Good and Mastered.",
      "Create flashcards"),
+    ("summary", "Smart Summary", "summary", "The key points of this file in up to 10 short bullets.", "Create summary"),
 ]
 
 
@@ -80,7 +81,8 @@ def _tools_context(identity, material, form):
                for saved in services.ai.results_for(identity, material.pk)]
     return {'material': material, 'form': form, 'results': results, 'usage': services.ai.usage(identity),
             'providers': ai_providers.available_providers(), 'quick_tools': QUICK_TOOLS,
-            'quiz_counts': ai_providers.QUIZ_COUNTS, 'quiz_levels': QUIZ_LEVEL_NAMES}
+            'quiz_counts': ai_providers.QUIZ_COUNTS, 'quiz_levels': QUIZ_LEVEL_NAMES,
+            'mistakes_count': services.mistakes.count(identity)}
 
 
 @protected()
@@ -290,6 +292,8 @@ def result(request, identity, identifier):
     data = _checked(saved)
     return render(request, 'student_web/ai_result.html', {
         'saved': saved, 'material': material, 'tool_name': TOOL_NAMES[saved.tool], 'data': data,
+        # For the quiz's finish card: how many of this quiz's questions are in the Mistake bank now.
+        'saved_mistakes': services.mistakes.count(identity, saved.pk) if saved.tool == 'quiz' else None,
         'text': result_as_text(saved, material, data) if data is not None else ''})
 
 

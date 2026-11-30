@@ -70,7 +70,16 @@ class Command(BaseCommand):
             cursor.execute("SELECT to_regclass('public.academics_quizmistake') IS NOT NULL")
             if cursor.fetchone()[0]:
                 cursor.execute(sql.SQL("GRANT SELECT, INSERT, DELETE ON public.academics_quizmistake TO {}").format(sql.Identifier(role)))
+            # Daily tasks (0031/0032): added, ticked (done only) and deleted; the title, day and owner never change.
+            cursor.execute("SELECT to_regclass('public.academics_dailytask') IS NOT NULL")
+            if cursor.fetchone()[0]:
+                cursor.execute(sql.SQL("GRANT SELECT, INSERT, DELETE ON public.academics_dailytask TO {}").format(sql.Identifier(role)))
+                cursor.execute(sql.SQL("GRANT UPDATE (done, updated_at) ON public.academics_dailytask TO {}").format(sql.Identifier(role)))
             cursor.execute(sql.SQL("GRANT SELECT, INSERT ON public.academics_studentprofile TO {}").format(sql.Identifier(role)))
+            # Profile photo (0034/0035): added, read and removed (a new one replaces the old); never edited.
+            cursor.execute("SELECT to_regclass('public.academics_profilephoto') IS NOT NULL")
+            if cursor.fetchone()[0]:
+                cursor.execute(sql.SQL("GRANT SELECT, INSERT, DELETE ON public.academics_profilephoto TO {}").format(sql.Identifier(role)))
             # AI ledger: never deleted by the website; results: never edited.
             cursor.execute(sql.SQL("GRANT SELECT, INSERT ON public.academics_studyairequest TO {}").format(sql.Identifier(role)))
             cursor.execute(sql.SQL("GRANT SELECT, INSERT, DELETE ON public.academics_studyairesult TO {}").format(sql.Identifier(role)))
@@ -115,6 +124,11 @@ class Command(BaseCommand):
             if cursor.fetchone()[0]:
                 cursor.execute(sql.SQL("GRANT UPDATE (grading_scale) ON public.academics_studentprofile TO {}").format(
                     sql.Identifier(role)))
+            # Profile bio (academics.0034): granted only once the column exists, like the grade scale.
+            cursor.execute("""SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'public.academics_studentprofile'::regclass
+                              AND attname = 'bio' AND NOT attisdropped)""")
+            if cursor.fetchone()[0]:
+                cursor.execute(sql.SQL("GRANT UPDATE (bio) ON public.academics_studentprofile TO {}").format(sql.Identifier(role)))
             # Launch step F (academics.0024): self-service deletion, only for the signed student.
             cursor.execute("SELECT to_regprocedure('ucc_security.delete_my_account()') IS NOT NULL")
             if cursor.fetchone()[0]:

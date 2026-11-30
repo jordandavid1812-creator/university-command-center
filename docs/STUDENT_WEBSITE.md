@@ -199,13 +199,28 @@ year); nothing is stored in the database. Unknown cookie values fall back to Sys
 - Dark values live in `student_web/static/student_web/theme-dark.css`, which defines
   the same colour names as `site.css`. It loads after the page styles: always for Dark,
   only when the device prefers dark for System, never for Light. It applies to screens
-  only, so printouts stay light. No JavaScript is involved.
+  only, so printouts stay light. The server writes it into `<head>` from the cookie, so every
+  page opens in the chosen mode with no flash and no inline script (the CSP allows none).
+- **Instant switch** (owner's choice; `frontend/src/theme.ts`, compiled to `theme.js`, loaded by
+  `site.js`): pressing System, Light or Dark in the top bar or phone menu, or picking a Display
+  radio button in Settings, changes the page at once with no reload. It switches the dark
+  stylesheet's `media`, sets `<html data-theme>`, marks the pressed button on every switch, and
+  announces "Display set to ...". It then posts the same form in the background with
+  `X-UCC-Fetch: 1`; the server sets the same cookie and answers an empty 204 (no message). If the
+  save fails, the page goes back to the previous mode and says so. No browser storage is used
+  (AGENTS.md). Without JavaScript the buttons are ordinary form posts that return to the same page.
+- `site.js`'s "Working…" feedback keeps the pressed button's name and value (a disabled button is
+  not sent, which used to make the top-bar switch fail with "Check your request"), and icon-only
+  buttons keep their icon instead of overflowing with text. The switch sits above the rest of the
+  top bar (`z-index`) and clips its contents; the greeting is cut with an ellipsis instead of
+  running under it.
 - `tools/test_frontend_foundation_browser.py` checks every visible text element on the
   dashboard, courses, form-error and login pages for at least 4.5:1 contrast (3:1 for
   large text) in dark mode, plus controls in default and hover states. A new colour or
   component must keep these tests passing in both modes.
 - Historical test change: the earlier light-only check now expects System to follow
   the device; Light staying light and print staying light are tested separately.
+- Tests: `web_tests/test_theme_switch.py` and `tools/test_theme_switch_browser.py`.
 
 ## Your data, storage and sessions
 
@@ -689,13 +704,20 @@ Owner's choice, to help UniCommand spread by word of mouth. A student can share 
 How it works (`frontend/src/share.ts`, compiled to `share.js` and loaded by `site.js`):
 
 - The 1080 × 1920 picture (story size, for WhatsApp status) is drawn in the student's own browser on a canvas.
-  It shows only the number, the UniCommand name and the site address. No name, username, course or school.
+  It shows only the numbers, the UniCommand name and the site address. No name, username, course or school.
+- Look (owner's choice): a deep-emerald gradient (`#064E3B` to `#022C22`) with a faint grid, soft glows and rings;
+  the big number in bold tabular figures (shrunk to fit, so "4.67 / 5.00" never runs off the edge); a frosted-glass
+  panel with a progress bar and two figures (streak: next 10-day milestone, current and best; CGPA: road to the top
+  of the scale, scale and points to go; quiz: accuracy, correct and questions); the UniCommand mark and
+  `unicommand.com.ng` at the bottom. It is laid out on a 540 × 960 grid and drawn at 2x (retina), so the PNG stays a
+  sharp 1080 × 1920. It uses the site's own Plus Jakarta Sans when the page has it (waiting at most 0.4 s, from this
+  site only), otherwise the phone's system font. No images are loaded.
 - On phones it opens the phone's own share sheet (Web Share). Where there is none, the picture is saved as a download.
 - Nothing is stored and nothing is sent to UniCommand: the script makes no network requests and uses no browser storage.
   The buttons carry only numbers already shown on the page.
 - Without JavaScript the buttons stay hidden. `ai.js` announces a finished quiz with a `ucc:quiz-finished` event.
 
-Tests: `web_tests/test_share_cards.py` and `tools/test_share_cards_browser.py` (share sheet, download fallback, PNG size, quiz).
+Tests: `web_tests/test_share_cards.py` and `tools/test_share_cards_browser.py` (share sheet, download fallback, PNG size, quiz), plus `tools/test_share_card_look_browser.py` (colours, fit, panel and watermark).
 
 ## Emerald & Brass (premium look)
 
@@ -720,18 +742,102 @@ Owner's choice. One stylesheet, `student_web/brand.css`, loads on every page rig
 
 Tests: `web_tests/test_brand.py`.
 
-## Dashboard in the glass style
+## Navigation shell (sidebar, top bar, phone dock)
+
+Owner's choice. Built in `accounts/base.html`, `student_web/context.py` and `brand.css`. A few rules sit in `site.css`
+because some historical browser fixtures inline only that sheet.
+
+- **Desktop sidebar (1024px and wider, 15rem):** the brand mark, then seven areas with icons:
+  - Command Centre
+  - GPA & Planner
+  - Courses
+  - Timetable
+  - AI Study Hub (the mistake bank and practice)
+  - Materials
+  - Settings
+
+  An area's own pages are listed under it only while the student is in that area. For example, Semesters and
+  Assignments appear under Courses. This keeps the sidebar short and keeps the dashboard's main action within the
+  historical 16-Tab limit. The phone Menu still lists every page.
+- **Level badge:** sits at the bottom of the sidebar, above Logout.
+  - On the dashboard it shows the real level and XP from the Command Centre data the dashboard already reads.
+  - Other pages show a link to it instead. Reading the level there would add database reads to every page.
+- **Top bar (desktop):**
+  - A greeting by Lagos time.
+  - A notes search: a plain GET to `material-search`.
+  - A System/Light/Dark switch: a POST to `display-preference` with `?next=` set to the current page. The view
+    follows `next` only for a path on this site; anything else still goes to Settings.
+  - Below 1024px the greeting and switch are hidden. The search input is invisible but keeps a zero-width box (an
+    account-page browser check measures every input), and it is not focusable.
+- **Phone and tablet drawer (below 1024px):** the old "Menu" strip under the header is gone. The same native
+  `<details class="mobile-nav">` now sits first in the top bar.
+  - Its `<summary>` is a 44px hamburger that turns into the close button (✕).
+  - When open, a 280px dark-emerald glass drawer slides in from the left (`position:fixed; inset:0 auto 0 0;
+    z-index:1000`) over a dimmed, blurred backdrop.
+  - Contents, in order: the brand (plain text, so Tab goes straight to the pages), every page in groups (Grades,
+    Records, Planning, AI Study Hub, Account), Logout, then the Display switch.
+  - It opens and closes without JavaScript. `app.js` adds `aria-expanded`, Escape (focus returns to the button),
+    closing on a tap on the backdrop, and a short slide-out (none when the device asks for less motion).
+  - Below 1024px the top bar has no blur, because a `backdrop-filter` would become the drawer's containing block.
+  - The display buttons in the drawer are text-only, so nothing loads in the background while the drawer is
+    closed (Chrome lays out closed `<details>` lazily).
+  - Labels kept for historical tests: "Dashboard" (the first link) and "Study planner".
+- **Phone and tablet dock (below 1024px):** a floating frosted-glass pill with Home, Grades, Study and Plan. The
+  current tab is an emerald pill and is announced as "(current page)" with hidden text. `aria-current` stays only
+  on the two main menus (the historical "exactly two" check).
+- **Icons:** CSS masks of SVG files in `student_web/icons/`, so pages keep their own `<svg>` count.
+
+Tests: `web_tests/test_nav_shell.py`. Every historical shell, dashboard, account-page and redesign browser test
+passes unchanged.
+
+## Command Centre bento (dashboard)
+
+Owner's choice. `components/command_centre.html` is a 12-column bento, styled in `command.css` (dashboard only).
+It is still the `[data-cc]` root, so `command.js` finds the "what if" picker and the celebration data inside it.
+
+- **Top row: three equal cards (4 + 4 + 4 columns).**
+  - Current CGPA: the emerald card, with a scale badge such as "5.0 Scale", plus graded units and courses. New
+    students see the Quick Start invitation here instead.
+  - Class standing: the class as a badge, the ladder, and the CGPA points needed for the next class, plus
+    "What if?". Units needed are not shown: they depend on the credits a student still has to take, which the
+    site does not guess.
+  - Rank: the level, an XP bar, and a streak badge.
+- **Body: 8 + 4 columns** (one column below 900px).
+  - Left: the semester GPA trend, which is the GPA page's chart (`charts.semester_chart`) in emerald and brass,
+    followed by a 4-week × 7-day study heatmap. The heatmap comes from the study days the streak already reads
+    (`study_streak()['month']`, oldest first, today outlined), and every day is also given in words for screen
+    readers.
+  - Right: Today's mission, with square checkboxes and the XP each step can still earn today (+10 for the day's
+    first study activity, +15 per finished assignment), then "Due this week".
+- **"Due this week" card:** the next 7 days of pending work from the week already read, at most 5 rows. Each row
+  has an urgency pill: Today (amber), Tomorrow and In 2 days (blue), or later (neutral). An overdue count links to
+  the overdue list.
+- **No new queries or stored data.** The zero-query render test still passes. Everything works without
+  JavaScript.
+- **Detail panels below are unchanged.** Actual CGPA, Upcoming deadlines, the weekly strip, the semester picker
+  and the performance table keep their order, so every historical dashboard test passes as before.
+- **Dark mode:** `--color-brass-soft` now has a dark value (`#3A2F18`; brass text on it 8.35:1).
+
+Tests: `web_tests/test_bento.py`.
+
+## Dashboard surfaces
 
 Owner's choice. The rules live at the end of `command.css`, which loads only on the dashboard and has no size
 budget (`dashboard.css` is held at the site.css + dashboard.css 30,000-byte cap, so it is unchanged).
 
-- Soft emerald glows sit behind the dashboard on `.dashboard::before`. They are not a page background, because
-  the contrast checks blend real colours and refuse gradients behind text. Dark values are in `theme-dark.css`.
-- The welcome header uses the shared glass (`--glass-1`). The blur is still inside the original
-  `@supports(backdrop-filter:blur(1px))` block, so browsers without it get the solid white fallback the
-  dashboard test expects.
-- The Command Centre gets an emerald glass rim and a solid `#0B2F27` base under its gradient, so the text never
-  sits on white if the gradient is not drawn. Its side panel is frosted.
+- **Flat surfaces (owner's choice, replaces the earlier glow and glass hero).** There is no gradient anywhere on
+  the dashboard: no glow behind it, flat Command Centre cards (see "CGPA scale, planner panels and daily
+  tasks") and a solid celebration card.
+- **Welcome hero:** a flat `--color-surface` card with a 1px `--hero-line` border, 16px radius and 24px/32px
+  padding. The blur is switched off inside the original `@supports` block, so the white fallback the dashboard
+  test checks still holds.
+  - The eyebrow is uppercase with wide tracking in mint. The serif greeting is 30px/36px, weight 400. The
+    subtitle has relaxed line height and a 28rem maximum width.
+  - Buttons are compact (40px, 14px medium) and never wrap: "+" then "Add assignment" (mint `#86E3B7`, dark
+    text), and "View GPA overview" then "→" (transparent, 1px mint line). The glyphs are `aria-hidden`, so the
+    accessible names do not change. On very narrow phones the buttons stack and the text shrinks slightly.
+- **Top bar:** a flat surface with a 1px line, and the username is a compact pill with a 1px border. Dark values
+  (`--hero-line`, `--hero-cta-line`, `--chip-line`) are in `theme-dark.css`.
 - The CGPA card shows frosted stat tiles, and quick actions sit in a glass tray.
 - **Bento layout from 1200px wide:** "Today's classes" sits beside "Today's study", and "AI study tools" beside
   "Selected semester"; everything else keeps the full width. Narrower screens keep one column. Nothing scrolls
@@ -757,3 +863,178 @@ celebrations at the peak, self-determination theory). Nothing new is stored and 
 - **Phone tab bar** (`components/tabbar.html`): Home, Grades, Study and Plan at the bottom of phones.
 
 Tests: `web_tests/test_command_centre.py`, `tools/test_command_centre_browser.py`.
+
+## CGPA scale, planner panels and daily tasks
+
+Owner's choice. The Command Centre's top row is now the CGPA on an interactive class scale (8 of 12
+columns) beside Today's mission and the rank (4 of 12). Flat surfaces only; colours and fonts are in
+`docs/design/DESIGN_SYSTEM.md` ("Command Centre").
+
+- **Class scale** (`data.class_dial`, `command.ts`): from 1.00 (0.00 when the CGPA or a band is lower) to the
+  scale's maximum, one segment per class band (the student's own bands, or the 5-point guide), a tick at each
+  whole grade point and the First Class tier in amber. Drag, click or tap, the mouse wheel or trackpad, and the
+  arrow keys (0.01; Shift 0.10; Page Up/Down; Home/End) move it. It is an ARIA slider. The big number, the class
+  and the distance to the next class follow it, with a "What if" badge, a dashed "Actual" marker and "Reset to
+  Actual". Nothing is saved. A 4-point student without bands sees the scale without segments.
+- **Without JavaScript** the class ladder (`components/class_ladder.html`) stays: a picture of the actual CGPA
+  with its planner link. The interactive scale and the two buttons sit in a `<template>` that `command.js` puts
+  in place of the ladder's bar.
+- **Plan the grades you need:** goal chips ("Dean's List" 85% and "Top Honors" 95% of the scale's maximum, and
+  "First Class" at the student's own First Class band), a target, credits done (the graded units) and this
+  semester's credits (filled with the open courses' units, if any; the student can change them). It shows the
+  semester GPA needed, rounded up, or that the goal is out of reach this semester, or that any result keeps it.
+  Inputs with more than four decimal places are refused, not rounded. "Preview the goal on the scale" moves the
+  scale. These are labels for planning only: no university policy is inferred.
+- **What if?** A semester GPA slider and its credits project the CGPA; the per-course grade chips stay below.
+  One panel is open at a time; opening or closing one goes back to the actual CGPA.
+- **Daily tasks** (`academics_dailytask`, `services.daily_tasks`, `task_views.py`): "+ Add task" (a `<details>`
+  form) saves a task of 1 to 120 characters for today, at most 10 a day. Tasks show as mission cards with a
+  checkbox button (`aria-pressed`) and a remove button; all three are plain form posts that return to Today's
+  mission. `command.js` sends the same form with `X-UCC-Fetch: 1` and gets an empty 204, then updates the ring,
+  steps and XP in place; anything else falls back to the ordinary post. Tasks more than 7 days old are deleted
+  when a new one is added. Only today's tasks are read (one small query in the same dashboard transaction).
+- **Real XP:** a ticked task is study activity (it joins the study-day UNION), so the first tick of the day earns
+  the study day's +10 XP and keeps the streak; nothing else is added for a task. Each task's badge shows +10 XP
+  only while that is still true.
+- Self-hosted fonts load with `command.css` on the dashboard (and quick start) only.
+- **Streak flame** (owner's choice): the study-streak card and the rank's streak pill draw a flame
+  (`icons/flame.svg` as a CSS mask, with a lighter core) instead of the 🔥 emoji. It flickers, and every 10 days
+  of the current streak (`study_streak()['tier']`, 1 to 5) it grows bigger, flickers faster and stronger, glows
+  more and changes colour: amber (1-9 days), orange (10-19), red (20-29), magenta (30-39), blue (40+). It is
+  decoration (`aria-hidden`); the streak is always written out. With reduced motion it stays still.
+
+Tests: `web_tests/test_daily_tasks.py`, `security_tests/test_daily_task_rls.py`, `tools/test_cgpa_scale_browser.py`.
+
+## Timetable day view and study blocks
+
+Owner's choice.
+
+- **Day View** (the default): a Mon-Sun strip for this week (Lagos dates) with a solid emerald pill on the
+  chosen day (`?day=0-6`, today by default) and a dot on days with classes or topics. Below it, that day's
+  classes and study blocks on a vertical timeline (`data.day_timeline`): start and end times on the left;
+  cards on the right with the course code, type, course name, room and duration. Classes are emerald glass,
+  study blocks teal glass, and overlaps are marked.
+- **Free Study Windows:** a gap of an hour or more inside 08:00-18:00 (wider when a class starts earlier or
+  ends later) is a dashed card with "Schedule a study block". The link opens "Add class" with the day, times
+  and the Study block type filled in (`forms.StudySessionPrefill`; bad values are ignored). The student picks
+  the course and saves.
+- **Study plan topics** planned for that date (any plan) are listed under the timeline, linking to the plan.
+  `queries.timetable_week` reads the classes and this week's topics in one verified transaction.
+- **Week Grid:** the original weekly grid, unchanged, behind the Day View | Week Grid toggle (`?view=week`).
+- **Switching:** the strip and the toggle are plain links, so the page works without JavaScript.
+  `command.ts` switches days and views in place and keeps the address in step. The selected day and view
+  are said in words, not with `aria-current`.
+- **Study blocks** are timetable entries of the new kind `study` (academics.0033 widens the `class_kind_valid`
+  check). They use the same table, forced RLS, grants, backups, data export and account deletion as classes,
+  and show on the dashboard on their day like a class. The privacy notice says "classes and study blocks".
+
+Tests: `web_tests/test_timetable_day.py`, `tools/test_timetable_day_browser.py`.
+
+## Courses, GPA Predictor and the class ladder
+
+Owner's choice. Layout and interactivity only: no calculation, model or saved data changed.
+
+- **Semester pill tabs** (`components/semester_tabs.html`, `views.semester_tabs`) on Courses and the GPA Predictor:
+  "All semesters", then each saved semester under its own name, in the student's saved order. Semester names
+  are free text, so the tabs never group or reorder semesters by guessing from a name (no "100L" groups are
+  invented). Tabs are plain links, so they work without JavaScript. The selected one is said in words, not
+  with `aria-current`, so each page keeps its single current menu link. The search keeps the selected tab.
+- **Course rows** (`grades.css`): Code, Title, Semester (on "All semesters" only), Credit units, a grade pill
+  (emerald A/B, amber C/D, rose E/F) and actions. A course without a grade shows a dashed
+  **Ungraded (Excluded)** badge, and the page says these are never counted as F. The list stays a real table
+  in a keyboard-focusable region; on phones it shows as stacked cards (see "Phones never scroll sideways").
+- **GPA Predictor:** ungraded courses come first, each with tappable grade pills (Skip, A to F, radio buttons
+  in a fieldset, so arrow keys work). A sticky deep-emerald bar (`command.ts`) shows the **live simulated
+  CGPA** next to the **saved CGPA**. The simulation is the saved totals plus the picked grades of ungraded
+  courses only. It says "Up to First Class!" (highlighted) or "Down to ..." when the class changes, using
+  the student's own bands or the 5-point guide. Courses that already have a grade are folded into a
+  `<details>`: a pick there changes only the existing "selected courses" result, never the live CGPA, so
+  no retake or replacement policy is assumed. "Calculate prediction" still posts the form, so everything
+  works without JavaScript. Nothing is saved.
+- **Class standing ladder** (`components/class_standing.html`, `standing.css`): the class-band table is drawn
+  as a vertical milestone track, highest class at the top. Bands already reached are emerald, the current band
+  glows ("You are here · 4.17"), and the next class up has a glowing ring ("Next goal · 0.34 more"). The glow
+  is steady (no animation), so pages settle at once. The horizontal class bar above it is unchanged.
+
+Tests: `web_tests/test_grades_ui.py`, `tools/test_grades_browser.py`.
+
+## Phones never scroll sideways (owner's choice)
+
+From 320px to 767px wide, no page scrolls sideways (`html, body { max-width:100%; overflow-x:clip }`,
+border-box sizing everywhere, `min-width:0` on cards and grid children, text wraps anywhere).
+
+- **Tables marked `stack`** (courses, semesters, assignments, study materials, GPA working, grade scale,
+  semester performance everywhere including the dashboard, and the planner's suggested grades)
+  become one card per row below 768px. The row header is the card title; each value is labelled from the
+  cell's `data-label`, which must match its column header. The header row stays in the page for screen
+  readers (visually hidden), and the region keeps `tabindex="0"`. At 768px and wider they are normal tables.
+  Three cells whose markup older tests pin exactly (course title, grade-scale points, quality points) get
+  their label from CSS in `grades.css` / `standing.css` instead of a `data-label`.
+- **Class standing ladder** (`standing.css`): on phones each band is one row of the vertical track with its
+  name on top and "from / below" under it, so Pass, Third, 2:2, 2:1 and First never get cut off.
+- **Semester pill tabs** wrap onto more rows instead of scrolling.
+- **No exceptions** (owner's choice): the dashboard's Semester performance table is cards on phones too, the
+  "scroll the table" hints are gone, and grade pills wrap. Two old dashboard tests were updated with the owner's
+  approval: the keyboard-scroll probe now uses a test-only wide table, and the no-JavaScript check asserts the
+  table fits instead of scrolling.
+- `tools/test_mobile_no_scroll_browser.py` checks 320, 360, 390 and 767px.
+
+## AI Study Hub layout
+
+Owner's choice. Layout and interactivity only: no AI request, prompt, limit or stored data changed.
+
+- **Tools page** (`ai_tools.html`): the daily usage meter first, as a slim pill bar (emerald, then amber and
+  rose near the daily limit). Then a 2x2 grid with an icon each (CSS masks of `icons/tool-*.svg`):
+  - Interactive Quiz, Flip Flashcards and Smart Summary, each still its own form to the confirm page;
+  - Mistake Bank Practice: a link to a practice quiz when the student has saved mistakes
+    (`services.mistakes.count`), otherwise to the Mistake bank. It never calls an AI service.
+  "Ask about this file" and the saved results follow.
+- **Flashcards** (`ai.js`): a slim progress bar above the card (card n of the deck) and a deeper 3D flip.
+  Hard (rose, "Review again"), Good (amber, "Seen it") and Mastered (emerald, "I know it") put the card in one
+  pile and move on. The review pile is the Hard pile.
+- **Quiz finish card:** an emerald score ring with the score inside, then pills for Correct, Needs Review and,
+  on a saved quiz, Saved to Mistake Bank. That last count is how many of this quiz's questions are in the bank
+  now, from the server (`data-saved`). The existing Share my score button is emphasised.
+- **Styles:** `ai_hub.css` loads with `ai.css` on AI pages only. `ai.css` keeps its 9,500-byte budget and
+  `ai.js` its 20,000-byte one.
+
+Tests: `web_tests/test_ai_hub.py`, `tools/test_ai_hub_browser.py`.
+
+
+## Profile page
+
+Owner's choice. Tapping your name in the top bar (the chip with your round photo) opens `/profile/`
+(`student_web/profile_views.py`, `profile_page.html`, `profile.css`). Only its owner can see it.
+
+- **Hero:** your photo in a circle with a pen badge, your name (full name, else display name, else
+  username), @username, your short bio, and your university, programme and level. "Edit details" and
+  "Edit full name" open the existing forms with `?from=profile`, so saving returns to the profile
+  (without it they still return to Settings, as before).
+- **Photo:** tap the circle (or focus it and press Enter) to choose a picture. With JavaScript
+  (`frontend/src/profile.ts` -> `profile.js`) it is cropped to a centred square, made 512 x 512 and
+  saved as a fresh JPEG in the browser, previewed on a canvas inside the circle (the CSP allows no
+  `blob:` images), and "Save photo" appears. Without JavaScript the file is sent as chosen. Either way
+  the server (`academics/photos.py`) accepts only real JPEG, PNG or WebP bytes up to 1 MB and removes
+  hidden metadata such as location before storing it. "Remove photo" goes back to your initials.
+- **Serving** (`/profile/photo/`): your photo, or an SVG of your initials when there is none, with
+  `nosniff`, a sandbox CSP, `Cross-Origin-Resource-Policy: same-origin`, `Cache-Control: private,
+  no-cache` and `Vary: Cookie`. The browser asks on each page whether it changed; the answer is
+  usually an empty 304 from a small query that never reads the picture.
+- **Academic snapshot:** CGPA and class standing, study streak (and best), level and XP, courses saved
+  and graded: the dashboard's own numbers, read the same way. Nothing new is stored.
+- **Account:** @username, email address with Verified / Not verified, member since, and "Change email"
+  (the existing code-confirmed flow). Changing your password stays in Settings.
+- Settings shows the bio and links to the profile. The privacy notice names the photo and the bio.
+- Tests: `web_tests/test_profile_page.py`, `security_tests/test_profile_photo_rls.py`,
+  `tools/test_profile_browser.py`.
+
+## Dancing dots while something is sent
+
+Owner's choice. Instead of the word "Working…", a pressed submit button shows three bouncing dots
+in its own colour (`frontend/src/busy.ts` -> `busy.js`, loaded by `site.js`; styles in `brand.css`).
+`site.js` still writes "Working…" into the button, so screen readers hear it and the button keeps its
+size; the text is hidden from sight (`-webkit-text-fill-color: transparent`) and the dots are drawn
+over it. Icon-only buttons keep their icon. The AI Send page ("Making your quiz…") and the AI request
+page ("Still making it.") use the same dots instead of the old spinner. With reduced motion the dots
+stand still. Coming back with the browser's Back button restores the button. Without JavaScript the
+buttons work as before. Test: `tools/test_busy_dots_browser.py`.

@@ -244,7 +244,33 @@ function setUpSpotlight(): void {
   }, { passive: true });
 }
 
+/**
+ * Phone drawer (a native <details>, so it opens and closes without JavaScript). This adds
+ * aria-expanded on the button, closing with Escape or a tap on the dimmed backdrop, and a short
+ * slide-out before it closes (skipped when the device asks for less motion).
+ */
+function setUpDrawer(): void {
+  const menu = document.querySelector<HTMLDetailsElement>('details.mobile-nav');
+  const button = menu?.querySelector('summary');
+  if (!menu || !button) return;
+  const sync = (): void => button.setAttribute('aria-expanded', String(menu.open));
+  const close = (): void => {
+    if (!menu.open || menu.classList.contains('is-closing')) return;
+    if (calm.matches) { menu.open = false; return; }
+    menu.classList.add('is-closing');
+    window.setTimeout(() => { menu.open = false; menu.classList.remove('is-closing'); }, 200);
+  };
+  sync();
+  menu.addEventListener('toggle', sync);
+  button.addEventListener('click', (event) => { if (menu.open) { event.preventDefault(); close(); } });
+  menu.addEventListener('click', (event) => { if (event.target === menu) close(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu.open) { close(); button.focus(); }
+  });
+}
+
 function start(): void {
+  setUpDrawer();
   if (calm.matches) {
     root.classList.add('ucc-calm');
     return;

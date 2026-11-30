@@ -27,7 +27,11 @@
   --glass-shadow:0 1px 2px rgb(6 78 59 / 4%),0 12px 32px rgb(6 78 59 / 8%);
   --radius-card:16px;
   --radius-pill:999px;
-  --card-pad:clamp(20px,2.4vw,24px)
+  --card-pad:clamp(20px,2.4vw,24px);
+  /* Hero and top bar (flat, 1px lines). Dark values in theme-dark.css. */
+  --hero-line:var(--color-border-subtle);
+  --hero-cta-line:rgb(18 105 79 / 45%);
+  --chip-line:var(--color-border-subtle)
 }
 body{font-family:var(--font-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 
@@ -84,21 +88,153 @@ h3{font-weight:700}
 @media (forced-colors:active){.ladder-pin,.ladder-seg{forced-color-adjust:none}}
 @media print{.ladder-pin::before{display:none}}
 
-/* Phone tab bar: the four places students go most, one tap away (hidden on wider screens). */
-.tabbar{display:none}
-@media (max-width:760px){
-  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:space-around;
-    padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:var(--color-surface);border-top:1px solid var(--color-border-subtle);
-    box-shadow:0 -6px 20px rgb(14 59 49 / 8%)}
-  .tabbar a{flex:1;display:grid;justify-items:center;gap:3px;min-height:48px;padding:4px 0;border-radius:12px;color:var(--color-text-muted);
-    font-size:.6875rem;font-weight:700;text-decoration:none}
-  .tab-icon{width:23px;height:23px;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
-  .icon-home{--icon:url(icons/home.svg)}.icon-grades{--icon:url(icons/grades.svg)}.icon-study{--icon:url(icons/study.svg)}.icon-plan{--icon:url(icons/plan.svg)}
-  .tabbar a.is-current{color:var(--color-primary)}
-  .workspace{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-  html{scroll-padding-bottom:90px}
+/* ---------- Navigation shell ----------
+   Icons are small SVG files used as CSS masks, so they take the text colour and add no <svg> to pages. */
+.nav-icon,.tab-icon,.tool-icon{flex:none;display:inline-block;width:20px;height:20px;background:currentColor;
+  -webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.icon-home{--icon:url(icons/home.svg)}.icon-grades{--icon:url(icons/grades.svg)}.icon-study{--icon:url(icons/study.svg)}
+.icon-plan{--icon:url(icons/plan.svg)}.icon-courses{--icon:url(icons/courses.svg)}.icon-ai{--icon:url(icons/ai.svg)}
+.icon-materials{--icon:url(icons/materials.svg)}.icon-settings{--icon:url(icons/settings.svg)}.icon-search{--icon:url(icons/search.svg)}
+.icon-system{--icon:url(icons/system.svg)}.icon-light{--icon:url(icons/sun.svg)}.icon-dark{--icon:url(icons/moon.svg)}
+
+/* Desktop sidebar (1024px and wider): brand, then each area with its icon and its pages indented below. */
+.sidebar{padding:var(--space-6) var(--space-3) var(--space-4);border-right-color:var(--glass-line)}
+.sidebar>.brand{padding:0 var(--space-2);margin-bottom:var(--space-6)}
+.sidebar nav{display:grid;gap:2px}
+.sidebar .nav-link{margin:0;padding:9px 12px;min-height:40px;gap:12px;font-size:.875rem;font-weight:650;color:var(--color-text)}
+.sidebar .nav-link:not(.nav-sub)+.nav-link:not(.nav-sub),.sidebar .nav-sub+.nav-link:not(.nav-sub){margin-top:8px}
+.sidebar .nav-link .nav-icon{color:var(--color-text-muted)}
+.sidebar .nav-link.active .nav-icon,.sidebar .nav-link:hover .nav-icon{color:var(--color-primary)}
+.sidebar .nav-sub{min-height:36px;padding:6px 12px 6px 44px;font-size:.8125rem;font-weight:500;color:var(--color-text-muted)}
+.sidebar .nav-link.active{color:var(--color-active-text);font-weight:750}
+.sidebar-footer{display:grid;gap:var(--space-3);padding:var(--space-4) var(--space-1) 0;border-top-color:var(--glass-line)}
+.sidebar-footer>p{display:none}
+.logout-button{justify-self:start}
+
+/* Level and XP, anchored at the bottom of the sidebar. */
+.level-badge{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 10px;padding:12px;border-radius:var(--radius-card);
+  background:var(--glass-1);border:1px solid var(--glass-line);border-top-color:var(--glass-top);box-shadow:var(--glass-shadow);
+  color:var(--color-text);text-decoration:none}
+.level-badge:hover{border-color:var(--color-primary)}
+.level-medal{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--color-forest);color:#F6EBD2;
+  font:700 .9375rem/1 var(--font-ui);box-shadow:inset 0 0 0 2px var(--color-brass)}
+.level-text{display:grid;min-width:0}
+.level-text strong{font-size:.8125rem;line-height:1.3}
+.level-text span{font-size:.75rem;color:var(--color-text-muted);font-variant-numeric:tabular-nums}
+.level-bar{grid-column:1/-1;height:6px;border-radius:999px;background:var(--color-surface-raised);overflow:hidden}
+.level-bar span{display:block;height:100%;border-radius:inherit;background:var(--color-brass)}
+
+/* Top utility bar: greeting, notes search, display switch. */
+.topbar{gap:var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--hero-line)}
+.topbar-greeting{flex:1 1 auto;min-width:0;margin:0;display:grid;line-height:1.3;overflow:hidden}
+.topbar-greeting .topbar-label{font-size:.75rem}
+.topbar-greeting strong{font-size:1.0625rem;font-weight:750;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.topbar-search{position:relative;flex:0 1 18rem;min-width:10rem}
+.topbar-search .tool-icon{position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--color-text-muted);pointer-events:none}
+.topbar-search input{width:100%;min-height:42px;padding:8px 14px 8px 40px;border:1px solid var(--color-border-control);border-radius:var(--radius-pill);
+  background:var(--color-surface);color:var(--color-text);font:inherit;font-size:.875rem}
+.topbar-search input::placeholder{color:var(--color-text-muted);opacity:1}
+/* The display switch sits above everything else in the bar and clips its own contents, so no text can
+   spill under it or catch its clicks. */
+.theme-switch{flex:none;position:relative;z-index:2;margin:0}
+.theme-switch>div{display:flex;gap:2px;padding:3px;border-radius:var(--radius-pill);background:var(--color-surface-raised);border:1px solid var(--glass-line)}
+.theme-switch button{display:grid;place-items:center;width:38px;height:36px;overflow:hidden;border:0;border-radius:var(--radius-pill);background:none;color:var(--color-text-muted);cursor:pointer}
+.theme-switch button:hover{color:var(--color-text);background:var(--color-surface)}
+.theme-switch button[aria-pressed=true]{background:var(--color-primary);color:var(--color-on-primary)}
+.theme-switch .tool-icon{width:18px;height:18px}
+.user-chip{flex:none;padding:4px 14px;border:1px solid var(--chip-line);border-radius:var(--radius-pill);background:transparent;
+  font-size:.875rem;font-weight:600;line-height:1.5}
+/* Name chip (owner's choice): a link to the profile page, with the student's round photo or initials. */
+a.user-chip{display:inline-flex;align-items:center;gap:8px;max-width:14rem;padding:3px 12px 3px 3px;color:var(--color-text);text-decoration:none}
+a.user-chip:hover{background:var(--color-surface-raised);text-decoration:none}
+.chip-avatar{flex:none;width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--color-surface-raised)}
+.chip-name{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media (max-width:1023px){
+  .topbar{justify-content:flex-start}
+  .topbar-search{position:absolute;min-width:0;width:0}
+  .topbar-greeting,.theme-switch{display:none}
+  .mobile-wordmark{margin-right:auto}
+  .user-chip{flex:0 1 auto;min-width:0}
 }
-@media print{.tabbar{display:none}}
+
+/* Phone and tablet drawer (below 1024px). A native <details> in the header: the summary is the 44px
+   hamburger (it turns into the close button), and the panel slides in from the left over a dimmed,
+   blurred backdrop. Works without JavaScript; app.js adds Escape, backdrop tap and the slide-out. */
+@media (max-width:1023px){
+  /* No blur on the bar here: a backdrop-filter would become the drawer's containing block and trap it in the bar. */
+  .topbar{background:var(--color-surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .mobile-nav{display:block;flex:none;order:-1;margin:0 0 0 -8px;padding:0;border:0;background:none}
+  .mobile-nav>summary{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;
+    list-style:none;cursor:pointer;color:var(--color-text)}
+  .mobile-nav>summary::-webkit-details-marker{display:none}
+  .mobile-nav>summary:hover{background:var(--color-surface-raised)}
+  .mobile-nav>summary:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+  .burger,.burger::before,.burger::after{display:block;width:20px;height:2px;border-radius:2px;background:currentColor;
+    transition:transform .2s,background-color .2s}
+  .burger{position:relative}
+  .burger::before,.burger::after{content:"";position:absolute;left:0}
+  .burger::before{top:-6px}.burger::after{top:6px}
+  .mobile-nav[open]>summary{position:fixed;z-index:1002;top:14px;left:min(224px,calc(86vw - 56px));color:#ECFDF5}
+  .mobile-nav[open]>summary:hover{background:rgb(255 255 255 / 10%)}
+  .mobile-nav[open] .burger{background:transparent}
+  .mobile-nav[open] .burger::before{transform:translateY(6px) rotate(45deg)}
+  .mobile-nav[open] .burger::after{transform:translateY(-6px) rotate(-45deg)}
+  .mobile-nav[open]::before{content:"";position:fixed;inset:0;z-index:999;background:rgb(3 14 11 / 55%);
+    -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:drawer-fade .2s ease-out}
+  html:has(.mobile-nav[open]){overflow:hidden}
+  .drawer{position:fixed;inset:0 auto 0 0;z-index:1000;width:280px;max-width:86vw;display:flex;flex-direction:column;gap:12px;
+    padding:18px 14px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;color:#ECFDF5;
+    background:rgb(6 46 36 / 94%);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);
+    border-right:1px solid rgb(110 231 183 / 18%);box-shadow:24px 0 60px rgb(0 0 0 / 35%);animation:drawer-in .26s cubic-bezier(.2,.8,.2,1)}
+  .mobile-nav.is-closing .drawer{animation:drawer-out .2s ease-in forwards}
+  .mobile-nav.is-closing::before{animation:drawer-fade .2s ease-in reverse forwards}
+  .drawer-brand{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 52px 4px 4px;font:800 1.0625rem/1.2 var(--font-ui);letter-spacing:-.03em}
+  .drawer-brand img{border-radius:9px}
+  .mobile-nav .drawer nav{display:grid;gap:2px;padding:0}
+  .mobile-nav .drawer .nav-caption{margin:14px 10px 4px;padding:0;color:#6EE7B7;font-size:.6875rem;letter-spacing:.08em}
+  .mobile-nav .drawer nav>a{display:flex;align-items:center;min-height:44px;padding:10px 12px;border-radius:12px;color:#D1FAE5;font-weight:600;text-decoration:none}
+  .mobile-nav .drawer nav>a:hover{background:rgb(255 255 255 / 8%);color:#fff}
+  .mobile-nav .drawer nav>a[aria-current=page]{background:#34D399;color:#053B2D;font-weight:800}
+  .mobile-nav .drawer nav>a:focus-visible,.drawer button:focus-visible{outline:3px solid #E8B75C;outline-offset:2px}
+  .mobile-nav .drawer nav form{margin-top:12px}
+  .mobile-nav .drawer nav button{min-height:44px;padding:9px 16px;border:1px solid rgb(209 250 229 / 40%);border-radius:12px;background:none;color:#ECFDF5;font-weight:700}
+  .drawer .drawer-theme{display:block;margin-top:auto;padding-top:14px;border-top:1px solid rgb(110 231 183 / 18%)}
+  .drawer-caption{margin:0 4px 8px;color:#6EE7B7;font-size:.6875rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .drawer-theme>div{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:rgb(255 255 255 / 6%)}
+  .drawer-theme button{display:grid;place-items:center;width:auto;height:auto;min-height:44px;padding:6px 4px;border:0;border-radius:10px;
+    background:none;color:#D1FAE5;font:700 .75rem var(--font-ui);cursor:pointer}
+  .drawer-theme button[aria-pressed=true]{background:#34D399;color:#053B2D}
+}
+@keyframes drawer-in{from{transform:translateX(-100%)}}
+@keyframes drawer-out{to{transform:translateX(-100%)}}
+@keyframes drawer-fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.drawer,.mobile-nav[open]::before,.mobile-nav.is-closing .drawer{animation:none}.burger,.burger::before,.burger::after{transition:none}}
+@media print{.mobile-nav{display:none}}
+
+/* Phone and tablet dock (below 1024px): a floating frosted-glass pill; the current page is an emerald pill. */
+.tabbar{display:none}
+@media (max-width:1023px){
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;gap:4px;isolation:isolate;pointer-events:none;
+    padding:8px max(20px,calc((100% - 436px) / 2)) calc(18px + env(safe-area-inset-bottom))}
+  .tabbar::before{content:"";position:absolute;z-index:-1;left:50%;top:0;bottom:calc(10px + env(safe-area-inset-bottom));
+    width:min(calc(100% - 24px),452px);transform:translateX(-50%);border-radius:var(--radius-pill);
+    background:var(--glass-1);border:1px solid var(--glass-line);border-top-color:var(--glass-top);
+    box-shadow:0 12px 32px rgb(6 78 59 / 18%),0 2px 6px rgb(6 78 59 / 10%);
+    -webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
+  .tabbar a{pointer-events:auto;flex:1 1 0;max-width:108px;display:grid;justify-items:center;align-content:center;gap:2px;min-height:52px;padding:6px 4px;
+    border-radius:var(--radius-pill);color:var(--color-text-muted);font-size:.6875rem;font-weight:700;text-decoration:none;
+    transition:background-color .2s,color .2s}
+  .tabbar a:hover{color:var(--color-text)}
+  .tabbar a.is-current{background:var(--color-primary);color:var(--color-on-primary);box-shadow:0 4px 12px rgb(5 150 105 / 30%)}
+  .tabbar a:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+  .tab-icon{width:22px;height:22px}
+  .workspace{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  html{scroll-padding-bottom:110px}
+}
+@media (prefers-reduced-motion:reduce){.tabbar a{transition:none}}
+@media (forced-colors:active){.tabbar::before{forced-color-adjust:none;background:Canvas;border-color:CanvasText}
+  .tabbar a.is-current,.theme-switch button[aria-pressed=true]{border:2px solid Highlight}}
+@media print{.tabbar,.topbar-search,.theme-switch,.level-badge{display:none}}
 
 /* Cards: one radius, roomy padding and the soft glass shadow (beats the page sheets' own panel rules). */
 main.main-content .panel{padding:var(--card-pad);border-radius:var(--radius-card);box-shadow:var(--glass-shadow)}
@@ -107,3 +243,27 @@ main.main-content .panel{padding:var(--card-pad);border-radius:var(--radius-card
 .metric strong,.dashboard-gpa,.dashboard-stats dd,.gpa-cell,#actual-cgpa-value,.preview-cgpa,.standing-cgpa,.cc-number,.ladder-next strong,
 .main-content td,.main-content dd{font-variant-numeric:tabular-nums}
 @media print{main.main-content .panel{box-shadow:none;backdrop-filter:none}}
+/* Show/hide password (owner's choice; password.ts): an eye button inside every password box. */
+.pw-field{position:relative;display:block}
+.pw-field input{width:100%;padding-right:52px!important}
+.pw-toggle,.pw-toggle.has-ripple{position:absolute;top:50%;right:4px;display:grid;place-items:center;width:44px;height:40px;margin-top:-20px;
+  border:0;border-radius:8px;background:transparent;color:var(--color-text-muted);cursor:pointer}
+.pw-toggle:hover{color:var(--color-text);background:var(--color-surface-raised)}
+.pw-icon{width:20px;height:20px;background:currentColor;-webkit-mask:url(icons/eye.svg) center/contain no-repeat;mask:url(icons/eye.svg) center/contain no-repeat}
+.pw-toggle.is-shown .pw-icon{-webkit-mask-image:url(icons/eye-off.svg);mask-image:url(icons/eye-off.svg)}
+@media (forced-colors:active){.pw-icon{background:ButtonText}}
+/* Dancing dots (owner's choice; busy.ts and the AI pages): three dots that bounce while something is
+   being sent, in the colour of the text around them. Still when motion is reduced. */
+.busy-dots{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:1em;vertical-align:middle}
+.busy-dots i{width:7px;height:7px;border-radius:50%;background:currentColor}
+@media (prefers-reduced-motion:no-preference){
+  .busy-dots i{animation:busy-dot 1s ease-in-out infinite}
+  .busy-dots i:nth-child(2){animation-delay:.15s}
+  .busy-dots i:nth-child(3){animation-delay:.3s}
+}
+@keyframes busy-dot{0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-6px);opacity:1}}
+/* A pressed button keeps its size and colour; its "Working…" text is hidden behind the dots. */
+.is-busy{position:relative;-webkit-text-fill-color:transparent;cursor:progress}
+.button.is-busy:disabled,button.is-busy:disabled{opacity:1}
+.is-busy>.busy-dots{position:absolute;inset:0;margin:auto;height:100%;-webkit-text-fill-color:initial}
+@media (forced-colors:active){.busy-dots i{background:ButtonText}.is-busy{-webkit-text-fill-color:initial}}

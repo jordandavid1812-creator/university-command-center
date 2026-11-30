@@ -303,6 +303,9 @@ class DashboardBrowserTests(unittest.TestCase):
         # Test-only mutation: prove focus/overflow alone cannot satisfy movement.
         page = self.page('graded', width=390)
         region = page.get_by_role('region', name='Semester performance')
+        # Owner's choice (no sideways scrolling): phones show this table as cards, so the probe gets a
+        # test-only wide table to prove it still rejects blocked arrow keys.
+        region.evaluate("e=>{e.style.overflowX='auto';const t=e.querySelector('table');t.style.display='table';t.style.minWidth='900px'}")
         region.evaluate("e=>e.addEventListener('keydown',window.blockArrow=e=>e.preventDefault())")
         with self.assertRaisesRegex(AssertionError, 'not greater than'):
             self.assert_keyboard_horizontal_scroll(page, region, timeout=.3)
@@ -328,7 +331,12 @@ class DashboardBrowserTests(unittest.TestCase):
         page = self.page('graded', width=390, javascript=False)
         region = page.get_by_role('region', name='Semester performance')
         self.assertEqual(region.locator('tbody tr').count(), 2)
-        self.assert_keyboard_horizontal_scroll(page, region)
+        # Owner's choice: on phones the table is shown as cards with no sideways scrolling;
+        # the region stays reachable from the keyboard.
+        region.focus()
+        self.assertTrue(region.evaluate('e=>e===document.activeElement'))
+        self.assertLessEqual(region.evaluate('e=>e.scrollWidth'), region.evaluate('e=>e.clientWidth'))
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
         captured = []
         def respond(route):
             if 'semester=' in route.request.url:

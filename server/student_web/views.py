@@ -1,10 +1,12 @@
 from types import SimpleNamespace
+from datetime import timedelta
 from functools import wraps
 from django.contrib import messages
 from django.db import DatabaseError, transaction
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.conf import settings as django_settings
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
@@ -94,6 +96,8 @@ def dashboard(request, identity):
     bands, custom = _bands_of(profile)
     workspace['standing'] = class_standing_view(workspace['summary']['gpa'], bands, custom, workspace['policy'])
     workspace['command'] = data.command_centre(workspace, today)
+    # The Command Centre's trend card: the same chart as the GPA page, from the summary already read.
+    workspace['trend_chart'] = charts.semester_chart(workspace['summary'], workspace['policy'].maximum)
     names = dict(forms.AI_TOOL_CHOICES)
     for item in workspace['ai_panel']['recent']:
         item['tool_name'] = names.get(item['tool'], item['tool'])
@@ -110,14 +114,37 @@ def semester_list(request, identity):
     return render(request, 'student_web/semesters.html', page_context(page, request.GET))
 
 
+def semester_tabs(semesters, selected, keep=None):
+    """Pill tabs for the semester filter: "All semesters", then each saved semester under its own name,
+    in the student's saved order (free-text names never decide the order or group semesters). Each is a
+    plain link, so the tabs work without JavaScript; keep holds other filters to carry over."""
+    from django.http import QueryDict
+    def url(pk):
+        query = QueryDict(mutable=True)
+        if pk:
+            query['semester'] = pk
+        for key, value in (keep or {}).items():
+            if value:
+                query[key] = value
+        return '?' + query.urlencode() if query else '?'
+    tabs = [{'label': 'All semesters', 'url': url(''), 'active': not selected}]
+    tabs += [{'label': s.label, 'url': url(str(s.pk)), 'active': selected == str(s.pk)} for s in semesters]
+    return tabs
+
+
 @protected()
 def course_list(request, identity):
-    selector = forms.CourseFilter(request.GET, semesters=queries.options(identity, 'semester'))
+    semesters = queries.options(identity, 'semester')
+    selector = forms.CourseFilter(request.GET, semesters=semesters)
     if not selector.is_valid():
-        return render(request, 'student_web/courses.html', {'filter': selector}, status=400)
+        return render(request, 'student_web/courses.html', {'filter': selector,
+                      'tabs': semester_tabs(semesters, '')}, status=400)
+    selected = selector.cleaned_data['semester']
     page = queries.page(identity, 'course', number=selector.cleaned_data['page'] or 1,
-                        semester_id=selector.cleaned_data['semester'], search=selector.cleaned_data['q'])
-    return render(request, 'student_web/courses.html', {**page_context(page, request.GET), 'filter': selector})
+                        semester_id=selected, search=selector.cleaned_data['q'])
+    return render(request, 'student_web/courses.html', {**page_context(page, request.GET), 'filter': selector,
+                  'tabs': semester_tabs(semesters, selected, {'q': selector.cleaned_data['q']}),
+                  'all_semesters': not selected})
 
 
 @protected()
@@ -157,6 +184,11 @@ def edit_form(kind, request, identity, record):
         kwargs['policy'] = data.scale_of(profile.grading_scale if profile else 'five')[0]
     elif kind in ('assignment', 'session'):
         kwargs['courses'] = queries.options(identity, 'course')
+    if kind == 'session' and not record and request.method == 'GET' and request.GET:
+        # "Schedule a study block" on a free study window: the day, times and type are filled in.
+        prefill = forms.StudySessionPrefill(request.GET)
+        if prefill.is_valid():
+            initial.update(prefill.cleaned_data)
     form = form_type(request.POST if request.method == 'POST' else None, **kwargs)
     if record:
         forms.versioned(form)
@@ -364,10 +396,21 @@ def study_topic_delete(request, identity, identifier):
 
 @protected()
 def timetable(request, identity):
-    """The student's weekly classes, Monday to Sunday, with today highlighted."""
-    days, clashes = data.timetable_days(queries.timetable(identity))
+    """The student's week (owner's choice): a day view (a 7-day strip, then the day's classes and study
+    blocks on a timeline with free study windows and that day's study-plan topics) and the week grid.
+    ?day=0-6 picks the day (today by default) and ?view=week shows the grid; both are plain links,
+    so the page works without JavaScript."""
+    today = timezone.localdate()
+    choice = forms.TimetableViewForm(request.GET)
+    if not choice.is_valid():
+        return error_page(request, 'Choose a day', 'Choose a day of the week from the day strip.', 400)
+    selected = choice.cleaned_data['day'] if choice.cleaned_data['day'] is not None else today.weekday()
+    view = choice.cleaned_data['view'] or 'day'
+    classes, topics = queries.timetable_week(identity, today - timedelta(days=today.weekday()))
+    days, clashes = data.timetable_days(classes)
     return render(request, 'student_web/timetable.html', {'days': days, 'clashes': clashes,
-                  'today': timezone.localdate().weekday(), 'has_classes': any(day['classes'] for day in days)})
+                  'today': today.weekday(), 'has_classes': any(day['classes'] for day in days),
+                  'view': view, 'selected_day': selected, 'week': data.week_view(days, today, selected, topics)})
 
 
 @protected()
@@ -538,7 +581,8 @@ def predictor(request, identity):
     # GET only changes which courses are displayed; no hypothetical state is stored.
     selector = forms.SemesterFilter(request.GET, semesters=workspace['semesters'])
     if not selector.is_valid():
-        return render(request, 'student_web/predictor.html', {'filter': selector}, status=400)
+        return render(request, 'student_web/predictor.html', {'filter': selector,
+                      'tabs': semester_tabs(workspace['semesters'], '')}, status=400)
     selected = selector.cleaned_data['semester']
     available = [c for c in workspace['courses'] if not selected or str(c.semester_id) == selected]
     result = None
@@ -558,8 +602,22 @@ def predictor(request, identity):
             result = data.present(predicted_summary(records, grades, policy=workspace['policy']), workspace['labels'])
         else:
             status = 400
+    rows, live = [], None
+    if form:
+        # Ungraded courses first: their what-if grades also move the live simulated CGPA in the browser.
+        rows = sorted(({'course': c, 'field': form['grade_' + c.pk.hex], 'graded': bool(c.actual_grade)} for c in available),
+                      key=lambda row: row['graded'])
+        policy = workspace['policy']
+        bands, _ = _bands_of(workspace['profile'])
+        summary = workspace['summary']
+        live = {'points': float(summary['points']), 'units': float(summary['units']), 'max': float(policy.maximum),
+                'grades': {letter: float(value) for letter, value in policy.grade_points.items()},
+                'bands': [{'name': name, 'low': float(low)} for name, low in zip(CLASS_NAMES, bands)] if bands else [],
+                'courses': {c.pk.hex: float(c.credit_units) for c in available if not c.actual_grade}}
     return render(request, 'student_web/predictor.html', {'form': form, 'filter': selector, 'result': result,
-                  'note': note, 'available': available, 'scale': workspace['scale']}, status=status)
+                  'note': note, 'available': available, 'scale': workspace['scale'], 'rows': rows, 'live': live,
+                  'tabs': semester_tabs(workspace['semesters'], selected),
+                  'saved_cgpa': workspace['summary']['gpa']}, status=status)
 
 
 @protected(('GET', 'POST'))
@@ -687,7 +745,7 @@ def full_name_edit(request, identity):
                 student.full_name = clean_full_name(form.cleaned_data['full_name'])
                 student.save(using='auth', update_fields=['full_name', 'updated_at'])
                 messages.success(request, 'Full name saved. Your username and sign-in details are unchanged.')
-                return redirect('student_web:settings')
+                return redirect('student_web:profile' if request.GET.get('from') == 'profile' else 'student_web:settings')
         elif request.method == 'POST':
             status = 400
     return render(request, 'student_web/full_name.html', {'form': form}, status=status)
@@ -726,6 +784,58 @@ def _email_change_page(request, identity, form=None, code_form=None, notice=None
     return render(request, 'student_web/email_change.html', {
         'form': form or forms.EmailChangeForm(), 'code_form': code_form or forms.EmailChangeCodeForm(),
         'pending': email_change.pending(request.user.pk), 'notice': notice}, status=status)
+
+
+USERNAME_MESSAGES = {
+    'same': 'That is already your username.',
+    'taken': 'That username is taken, or someone gave it up recently. Choose another.',
+    'invalid': 'Use 3–30 letters, numbers, dots, dashes or underscores, starting with a letter or number.',
+}
+
+
+def _username_next_change(student_id):
+    """When this student may change their username again, or None if they may now."""
+    from django.db import connections
+    # The held-names table is not readable by the website logins; this database function answers.
+    with connections['auth'].cursor() as cursor:
+        cursor.execute('SELECT public.ucc_username_next_change(%s)', [student_id])
+        return cursor.fetchone()[0]
+
+
+@protected(('GET', 'POST'))
+@sensitive_post_parameters()
+def username_change(request, identity):
+    """Changing your username (owner's choice): password + new name, once every 30 days, old name held for
+    30 days (accounts.username_change). Sessions and the password are not changed."""
+    from django.contrib.auth.hashers import check_password
+    from accounts import username_change as changes
+    from accounts.models import Student
+    from accounts.throttling import rate_limit
+    form = forms.UsernameChangeForm(request.POST if request.method == 'POST' else None)
+    next_change = _username_next_change(request.user.pk)
+    status = 200
+    if request.method == 'POST':
+        limited = rate_limit(request, 'change-username')
+        if limited is not None:
+            return limited
+        status = 400
+        if form.is_valid():
+            current = Student.objects.using('auth').filter(pk=request.user.pk, is_active=True).first()
+            if current is None or not check_password(form.cleaned_data['password'], current.password):
+                form.add_error('password', 'That password is not right. Nothing was changed.')
+            else:
+                result = changes.change(current.pk, form.cleaned_data['new_username'])
+                if result == changes.CHANGED:
+                    messages.success(request, f'Your username is now {form.cleaned_data["new_username"]}. Use it next '
+                                              'time you sign in. A notice was sent to your email address.')
+                    return redirect('student_web:profile')
+                if result == changes.TOO_SOON:
+                    next_change = _username_next_change(current.pk)
+                    form.add_error(None, 'You changed your username recently. You can change it again on '
+                                         f'{timezone.localtime(next_change).strftime("%-d %B %Y") if next_change else "a later date"}.')
+                else:
+                    form.add_error('new_username', USERNAME_MESSAGES.get(result, USERNAME_MESSAGES['invalid']))
+    return render(request, 'student_web/username_change.html', {'form': form, 'next_change': next_change}, status=status)
 
 
 @protected(('GET', 'POST'))
@@ -854,7 +964,8 @@ def profile_edit(request, identity):
                 status = 400
             else:
                 messages.success(request, 'Profile saved.')
-                return redirect('student_web:settings')
+                # The profile page's "Edit details" link adds ?from=profile to come back to it.
+                return redirect('student_web:profile' if request.GET.get('from') == 'profile' else 'student_web:settings')
         else:
             status = 400
     return render(request, 'student_web/profile.html', {'form': form}, status=status)
@@ -925,10 +1036,21 @@ def display_preference(request, identity):
     if not form.is_valid():
         return error_page(request, 'Check your request', 'Choose System, Light or Dark and try again.', 400)
     theme = form.cleaned_data['theme']
-    response = redirect('student_web:settings')
+    # theme.js has already changed the page and only needs the cookie saved: an empty 204, no message.
+    fetched = request.headers.get('X-UCC-Fetch') == '1'
+    # The top-bar switch sends ?next=<this page>; only a path on this site is followed.
+    target = request.GET.get('next', '')
+    if fetched:
+        response = HttpResponse(status=204)
+    elif target.startswith('/') and url_has_allowed_host_and_scheme(
+            target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        response = redirect(target)
+    else:
+        response = redirect('student_web:settings')
     response.set_cookie(DISPLAY_COOKIE, theme, max_age=365 * 24 * 60 * 60, httponly=True, samesite='Lax',
                         secure=django_settings.SESSION_COOKIE_SECURE)
-    messages.success(request, 'Display set to ' + dict(form.fields['theme'].choices)[theme].split(' (')[0] + '.')
+    if not fetched:
+        messages.success(request, 'Display set to ' + dict(form.fields['theme'].choices)[theme].split(' (')[0] + '.')
     return response
 
 

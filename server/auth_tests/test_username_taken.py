@@ -45,8 +45,11 @@ class UsernameTakenTests(AuthenticationCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertTrue(Student.objects.using('auth').filter(username='fresh-name').exists())
 
-    def test_usernames_stay_case_sensitive_like_the_database(self):
-        self.assertContains(self.register(username='Existing-Name'), 'Enter your code')
+    def test_usernames_are_unique_ignoring_capitals_like_the_database(self):
+        # Owner's choice (replaces the earlier case-sensitive test): "Existing-Name" is taken too.
+        self.assertContains(self.register(username='Existing-Name'), TAKEN)
+        self.assertContains(self.register(username='EXISTING-NAME'), TAKEN)
+        self.assertEqual(mail.outbox, [])
 
     def test_a_taken_email_is_still_never_revealed(self):
         first = self.register(username='first-name', email='same@example.invalid')
@@ -69,3 +72,23 @@ class InviteOnlyStaysGenericTests(AuthenticationCase):
     def test_invite_only_sign_up_never_reports_usernames(self):
         self.make_student('existing-name')
         self.assertFalse(tokens._username_taken({'username': 'existing-name'}))
+
+
+class UsernameUniqueIgnoringCaseTests(AuthenticationCase):
+    """Owner's choice: the database itself refuses a second username that differs only in capitals,
+    so a race between two sign-ups cannot get round the form's check either."""
+
+    def setUp(self):
+        ensure_latest_schema()
+        super().setUp()
+
+    def test_the_database_refuses_a_username_that_differs_only_in_capitals(self):
+        from django.db import IntegrityError, transaction
+        Student.objects.db_manager('default').create_user('Synthetic-David', PASSWORD, email='synthetic-david@example.invalid')
+        for variant in ('synthetic-david', 'SYNTHETIC-DAVID', 'Synthetic-david'):
+            with self.subTest(variant=variant), self.assertRaises(IntegrityError):
+                with transaction.atomic(using='auth'):
+                    Student(username=variant, email=f'{variant.lower()}-{variant.count("D")}@example.invalid').save(
+                        using='auth', force_insert=True)
+        self.assertEqual(Student.objects.using('auth').filter(username__iexact='synthetic-david').count(), 1)
+        self.assertTrue(Student.objects.using('auth').filter(username='Synthetic-David').exists())  # spelling kept

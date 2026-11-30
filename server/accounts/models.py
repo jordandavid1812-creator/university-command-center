@@ -40,6 +40,9 @@ class Student(AbstractBaseUser):
                                    name="student_full_name_safe"),
             models.UniqueConstraint(Lower("email"), condition=models.Q(email__isnull=False),
                                     name="student_email_unique"),
+            # Owner's choice: one owner per username whatever the capitals ("David" blocks "david").
+            # Existing usernames keep their exact spelling; sign-in still uses the exact spelling.
+            models.UniqueConstraint(Lower("username"), name="student_username_unique_ignoring_case"),
             models.CheckConstraint(condition=models.Q(email__isnull=True) | (
                 ~models.Q(email="") & models.Q(email=Lower(Trim("email")))), name="student_email_normalized"),
         ]
@@ -193,3 +196,31 @@ class SignupCode(models.Model):
             models.CheckConstraint(condition=models.Q(attempts__lte=5), name='signup_code_attempts'),
         ]
         indexes = [models.Index(fields=['student', 'created_at']), models.Index(fields=['expires_at'])]
+
+
+# Changing your username (owner's choice). A student may change it at most once every
+# USERNAME_CHANGE_DAYS days, and the old name stays reserved for that long so nobody else can take it
+# straight away. Changes happen only through the database function public.ucc_change_username
+# (accounts.0009): the sign-in login can call it but can never UPDATE accounts_student.username itself.
+USERNAME_CHANGE_DAYS = 30
+USERNAME_PATTERN = r'^[A-Za-z0-9][A-Za-z0-9_.-]{2,29}$'
+
+
+class UsernameHold(models.Model):
+    """An old username, kept for USERNAME_CHANGE_DAYS after its owner changed it. While it lasts, nobody
+    else can register or change to it (its owner can change back). Its creation time is also when the
+    student last changed their username. The website logins have no access to this table; the two
+    functions in accounts.0009 read and write it. Deleted with the account."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name='username_holds')
+    username_key = models.CharField(max_length=30)
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(username_key=Lower('username_key')) & ~models.Q(username_key=''),
+                                   name='usernamehold_key_lower'),
+            models.CheckConstraint(condition=models.Q(expires_at__gt=models.F('created_at')), name='usernamehold_expiry'),
+        ]
+        indexes = [models.Index(fields=['username_key']), models.Index(fields=['student', 'created_at'])]
