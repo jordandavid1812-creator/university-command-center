@@ -76,6 +76,10 @@ class Command(BaseCommand):
                 cursor.execute(sql.SQL("GRANT SELECT, INSERT, DELETE ON public.academics_dailytask TO {}").format(sql.Identifier(role)))
                 cursor.execute(sql.SQL("GRANT UPDATE (done, updated_at) ON public.academics_dailytask TO {}").format(sql.Identifier(role)))
             cursor.execute(sql.SQL("GRANT SELECT, INSERT ON public.academics_studentprofile TO {}").format(sql.Identifier(role)))
+            # Pro waitlist (0037/0038): joined (added), read and left (removed); never edited.
+            cursor.execute("SELECT to_regclass('public.academics_prowaitlist') IS NOT NULL")
+            if cursor.fetchone()[0]:
+                cursor.execute(sql.SQL("GRANT SELECT, INSERT, DELETE ON public.academics_prowaitlist TO {}").format(sql.Identifier(role)))
             # Profile photo (0034/0035): added, read and removed (a new one replaces the old); never edited.
             cursor.execute("SELECT to_regclass('public.academics_profilephoto') IS NOT NULL")
             if cursor.fetchone()[0]:

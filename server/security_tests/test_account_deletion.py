@@ -24,6 +24,7 @@ OWNED = {
     'academics_quizmistake': 'owner_id',
     'academics_dailytask': 'owner_id',
     'academics_profilephoto': 'owner_id',
+    'academics_prowaitlist': 'owner_id',
     'accounts_usernamehold': 'student_id',
 }
 
@@ -57,6 +58,7 @@ class AccountDeletionTests(StudentSecurityCase):
             mistakes.add(identity, quiz.pk, [0], 5)
             daily_tasks.add(identity, f'Synthetic {who} task', date(2026, 11, 29))  # academics.0031/0032
             services.profile_photos.replace(identity, png())  # academics.0034/0035
+            services.pro_waitlist.join(identity)  # academics.0037/0038
             self.account_rows(getattr(self, f'student_{who}').pk, who)
 
     def account_rows(self, student_id, label):

@@ -6,6 +6,6 @@
   <p class="eyebrow">Your student account</p>
   <h1>Check your next step</h1>
   <p class="auth-message-copy" role="status">{{ message }}</p>
-  <a class="button secondary" href="{% url 'accounts:login' %}">Go to login</a>
+  <a class="button secondary" href="{% url 'accounts:login' %}{% if then %}?then={{ then|urlencode }}{% endif %}">Go to login</a>
 </section>
 {% endblock %}

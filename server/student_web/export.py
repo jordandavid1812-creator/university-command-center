@@ -29,6 +29,8 @@ def document(records, account, exported_at):
         "profile_photo": None if not records.get("photo") else {
             "content_type": records["photo"]["content_type"], "size_bytes": records["photo"]["size"],
             "updated_at": _when(records["photo"]["updated_at"])},
+        # UniCommand Pro waitlist: when you joined, or null.
+        "pro_waitlist_joined_at": _when(records["pro_waitlist"]) if records.get("pro_waitlist") else None,
         "semesters": [{"id": str(s.pk), "label": s.label, "display_order": s.display_order,
                        "created_at": _when(s.created_at)} for s in records["semesters"]],
         "courses": [{"id": str(c.pk), "semester_id": str(c.semester_id), "code": c.original_code,

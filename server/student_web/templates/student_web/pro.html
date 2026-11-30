@@ -1,0 +1,46 @@
+{% extends 'accounts/base.html' %}
+{% load static %}
+{% block title %}UniCommand Pro · UniCommand{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'student_web/pro.css' %}">{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Coming soon</p><h1>UniCommand Pro</h1><p>More room and more AI help for students who want it. Everything you use today stays free.</p></div></div>
+
+<section class="panel pro-offer" aria-labelledby="pro-price-heading">
+  <div class="pro-price">
+    <h2 id="pro-price-heading">One payment per semester</h2>
+    <p class="pro-amount"><strong>{{ price }}</strong> <span>for a semester (about 4 months)</span></p>
+    <p>Pay once and Pro lasts the whole semester. Nothing is charged again, and when it ends you go back to the free plan with all your records.</p>
+    <p class="pro-founding"><strong>Founding members:</strong> the first {{ founding_members }} students on the waitlist get their first semester for <strong>{{ founding_price }}</strong>.</p>
+  </div>
+  <div class="pro-join">
+    {% if joined %}
+    <p class="pro-status" role="status"><span class="badge complete">You're on the waitlist</span> since <time datetime="{{ joined|date:'Y-m-d' }}">{{ joined|date:'j F Y' }}</time>. We'll email you when Pro opens.</p>
+    <form method="post" action="{% url 'student_web:pro-leave' %}">{% csrf_token %}<button class="button secondary" type="submit">Leave the waitlist</button></form>
+    {% elif signed_in %}
+    <form method="post" action="{% url 'student_web:pro-join' %}">{% csrf_token %}<button class="button" type="submit">Join the waitlist</button></form>
+    <p class="muted">Free to join, and it doesn't commit you to buy. We'll email you once, when Pro opens.</p>
+    {% else %}
+    <a class="button" href="{% url 'accounts:register' %}?then=pro">Sign up free to join</a>
+    <a class="button secondary" href="{% url 'accounts:login' %}?then=pro">Log in to join</a>
+    <p class="muted">The waitlist is for UniCommand students. Sign-up is free, takes a minute, and you can use GPA, CGPA, deadlines and AI study tools straight away. You'll come back here to join.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="pro-compare-heading">
+  <h2 id="pro-compare-heading">What Pro adds</h2>
+  <table class="pro-compare">
+    <caption class="sr-only">Free plan and planned Pro plan</caption>
+    <colgroup><col class="pro-feature"><col><col></colgroup>
+    <thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Pro</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">AI study requests</th><td>{{ free_ai }} a day</td><td><strong>50 a day</strong></td></tr>
+      <tr><th scope="row">Study file storage</th><td>50 files, 200&nbsp;MB</td><td><strong>300 files, 1&nbsp;GB</strong></td></tr>
+      <tr><th scope="row">Deadline reminders</th><td>On the website</td><td><strong>Also by email</strong></td></tr>
+      <tr><th scope="row">Result slip to share</th><td>Standard</td><td><strong>Premium design</strong></td></tr>
+      <tr><th scope="row">New features</th><td>When ready</td><td><strong>Early access</strong></td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Always free: GPA and CGPA, your class, the target planner and what-if, courses, assignments, timetable, study planner, quizzes, flashcards and the mistake bank. Pro plans may change before launch.</p>
+</section>
+{% endblock %}

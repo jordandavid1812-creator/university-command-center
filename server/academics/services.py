@@ -15,7 +15,7 @@ from django.utils import timezone
 import json
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
-from .models import (GRADING_SCALES, AI_ERROR_CATEGORIES, AI_MODEL_PATTERN, MAX_AI_RESULT_BYTES, Assignment, ClassSession, Course, MaterialFile, MaterialText,
+from .models import (ProWaitlist, GRADING_SCALES, AI_ERROR_CATEGORIES, AI_MODEL_PATTERN, MAX_AI_RESULT_BYTES, Assignment, ClassSession, Course, MaterialFile, MaterialText,
                      Semester, StudentProfile, StudyAiRequest, StudyAiResult, StudyMaterial, StudyPlan, StudyTopic,
                      MAX_MISTAKES_PER_STUDENT, MAX_QUIZ_QUESTION_INDEX, QuizMistake,
                      DailyTask, MAX_DAILY_TASKS, MAX_DAILY_TASK_CHARACTERS, DAILY_TASK_KEEP_DAYS, ProfilePhoto)
@@ -829,6 +829,34 @@ class ProfilePhotos:
 
 
 profile_photos = ProfilePhotos()
+
+
+class ProWaitlistEntries:
+    """UniCommand Pro waitlist (owner's choice): join or leave with one tap; nothing else is stored."""
+
+    def _rows(self, owner):
+        return ProWaitlist.objects.using(database_alias()).filter(owner_id=owner)
+
+    def joined(self, identity):
+        """When the student joined the waitlist, or None."""
+        with student_transaction(identity):
+            return self._rows(require_identity(identity)).values_list("created_at", flat=True).first()
+
+    def join(self, identity):
+        """Adds the student once; joining again changes nothing. Returns when they joined."""
+        with student_transaction(identity):
+            owner = require_identity(identity)
+            ProWaitlist.objects.using(database_alias()).bulk_create([ProWaitlist(owner_id=owner)], ignore_conflicts=True)
+            return self._rows(owner).values_list("created_at", flat=True).first()
+
+    def leave(self, identity):
+        """Removes the student; returns True when they were on the list."""
+        with student_transaction(identity):
+            deleted, _ = self._rows(require_identity(identity)).delete()
+            return bool(deleted)
+
+
+pro_waitlist = ProWaitlistEntries()
 
 
 def delete_account(identity):

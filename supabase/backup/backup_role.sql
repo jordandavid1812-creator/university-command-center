@@ -37,7 +37,7 @@ GRANT SELECT ON
     public.academics_studentprofile, public.academics_studyairequest, public.academics_studyairesult,
     public.academics_classsession, public.academics_studyplan, public.academics_studytopic,
     public.academics_aisiteusage, public.academics_quizmistake,
-    public.academics_dailytask, public.academics_profilephoto
+    public.academics_dailytask, public.academics_profilephoto, public.academics_prowaitlist
 TO ucc_backup;
 
 COMMIT;

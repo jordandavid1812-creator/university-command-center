@@ -314,3 +314,11 @@ chunks). Backups include the table; the data export lists only the photo's type,
 `academics_studentprofile.bio` is an optional one-line "about me" of up to 160 characters. A check
 constraint (`profile_bio_clean`) refuses leading or trailing spaces and control characters such as
 new lines. The runtime role may UPDATE it (granted once the column exists, like the grade scale).
+
+## Pro waitlist (academics 0037/0038)
+
+`academics_prowaitlist` holds one row per student who joined the UniCommand Pro waitlist: a unique owner
+foreign key and the times. Row-level security is forced like every academic table. The runtime login may
+SELECT, INSERT and DELETE its own row only; it has no UPDATE, and `require_runtime_role` refuses a runtime
+role that could update it. The auth login cannot read it. `ucc_security.delete_my_account()` deletes the row
+before the account, and the read-only backup login copies it.

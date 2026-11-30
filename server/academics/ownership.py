@@ -99,11 +99,11 @@ def require_runtime_role(connection):
                    OR EXISTS (SELECT 1 FROM pg_auth_members WHERE member=r.oid)
                    OR EXISTS (SELECT 1 FROM pg_class WHERE relname IN
                        ('academics_semester','academics_course','academics_assignment','academics_studymaterial','academics_materialfile','academics_studentprofile',
-                       'academics_studyairequest','academics_studyairesult','academics_materialtext','academics_classsession','academics_studyplan','academics_studytopic','academics_quizmistake','academics_dailytask','academics_profilephoto') AND relowner=r.oid)
+                       'academics_studyairequest','academics_studyairesult','academics_materialtext','academics_classsession','academics_studyplan','academics_studytopic','academics_quizmistake','academics_dailytask','academics_profilephoto','academics_prowaitlist') AND relowner=r.oid)
                    -- Grants configure_runtime never gives: TRUNCATE/REFERENCES/TRIGGER anywhere
                    -- academic, and any UPDATE on stored files (they are never edited).
                    OR EXISTS (SELECT 1 FROM unnest(ARRAY['academics_semester','academics_course','academics_assignment','academics_studymaterial','academics_materialfile','academics_studentprofile',
-                       'academics_studyairequest','academics_studyairesult','academics_materialtext','academics_classsession','academics_studyplan','academics_studytopic','academics_quizmistake','academics_dailytask','academics_profilephoto']) AS t(name)
+                       'academics_studyairequest','academics_studyairesult','academics_materialtext','academics_classsession','academics_studyplan','academics_studytopic','academics_quizmistake','academics_dailytask','academics_profilephoto','academics_prowaitlist']) AS t(name)
                        WHERE has_table_privilege(current_user, to_regclass('public.' || t.name),
                                                  'TRUNCATE, REFERENCES, TRIGGER'))
                    OR COALESCE(has_any_column_privilege(current_user,
@@ -114,6 +114,9 @@ def require_runtime_role(connection):
                    -- Profile photos are added or removed, never edited.
                    OR COALESCE(has_any_column_privilege(current_user,
                        to_regclass('public.academics_profilephoto'), 'UPDATE'), false)
+                   -- The Pro waitlist is joined or left, never edited.
+                   OR COALESCE(has_any_column_privilege(current_user,
+                       to_regclass('public.academics_prowaitlist'), 'UPDATE'), false)
                    -- Daily tasks: only "done" (and its update time) may change.
                    OR EXISTS (SELECT 1 FROM pg_attribute a
                        WHERE a.attrelid = to_regclass('public.academics_dailytask')
@@ -159,14 +162,14 @@ def require_runtime_role(connection):
         if cursor.fetchone() != (False,):
             raise ImproperlyConfigured("Student services require a restricted runtime database role.")
         # Every academic table that exists must have forced RLS: the original twelve always, and the
-        # Mistake bank's (academics.0029), daily tasks' (0031) and profile photos' (0034) tables once they exist.
+        # Mistake bank's (academics.0029), daily tasks' (0031), profile photos' (0034) and the Pro waitlist's (0037) tables once they exist.
         cursor.execute("""
             SELECT count(*) FILTER (WHERE c.relrowsecurity AND c.relforcerowsecurity), count(*),
-                   count(*) FILTER (WHERE c.relname NOT IN ('academics_quizmistake', 'academics_dailytask', 'academics_profilephoto'))
+                   count(*) FILTER (WHERE c.relname NOT IN ('academics_quizmistake', 'academics_dailytask', 'academics_profilephoto', 'academics_prowaitlist'))
             FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
             WHERE n.nspname='public' AND c.relname IN
             ('academics_semester','academics_course','academics_assignment','academics_studymaterial','academics_materialfile','academics_studentprofile',
-                       'academics_studyairequest','academics_studyairesult','academics_materialtext','academics_classsession','academics_studyplan','academics_studytopic','academics_quizmistake','academics_dailytask','academics_profilephoto')
+                       'academics_studyairequest','academics_studyairesult','academics_materialtext','academics_classsession','academics_studyplan','academics_studytopic','academics_quizmistake','academics_dailytask','academics_profilephoto','academics_prowaitlist')
         """)
         forced, present, original = cursor.fetchone()
         if original != 12 or forced != present:

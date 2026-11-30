@@ -125,6 +125,7 @@ def require_auth_role():
             OR COALESCE(has_any_column_privilege(current_user, to_regclass('public.academics_quizmistake'), 'SELECT'), false)
             OR COALESCE(has_any_column_privilege(current_user, to_regclass('public.academics_dailytask'), 'SELECT'), false)
             OR COALESCE(has_any_column_privilege(current_user, to_regclass('public.academics_profilephoto'), 'SELECT'), false)
+            OR COALESCE(has_any_column_privilege(current_user, to_regclass('public.academics_prowaitlist'), 'SELECT'), false)
             OR COALESCE(has_any_column_privilege(current_user, to_regclass('public.academics_aisiteusage'), 'SELECT'), false)
             OR {support}
             OR {maintain}

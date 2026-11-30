@@ -205,6 +205,10 @@ after the current password; once per 30 days; old names held 30 days in accounts
 capitals. The auth role may only EXECUTE the three ucc_username functions: still no UPDATE on username and no
 access to accounts_usernamehold; the runtime role gets neither. Email the account after a change.
 
+Pro waitlist (owner's choice): /pro/ shows the planned Pro plan (one payment per semester, no auto-renewal)
+and a one-tap join/leave for signed-in students. academics_prowaitlist stores only owner + time, keeps forced
+RLS, a unique owner and no runtime UPDATE; it is in delete_my_account, OWNED, BACKUP_TABLES, Download my data
+and the privacy notice. Never move a free feature into Pro, and take no payments without a new reviewed task.
 Self-reported full names: accounts_student.full_name is optional, editable and independent of username.
 Use the existing live-session boundary and auth role; runtime cannot read or update account names.
 Name edits may update only full_name/updated_at and must never rotate credentials or sessions.

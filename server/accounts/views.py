@@ -26,8 +26,20 @@ CODE_WRONG = ('That code is wrong or has expired. If it had expired, we have jus
               'check your inbox and Spam. Otherwise, use the code in the newest email.')
 
 
+# Where to go after logging in, from a fixed list only (never a URL from the request), so the link
+# cannot send anyone to another site. "pro": the UniCommand Pro waitlist page (owner's choice).
+AFTER_LOGIN = {'pro': 'student_web:pro'}
+
+
+def _then(request):
+    """The allowlisted ?then= key carried through sign-up, the code page and login, or ''."""
+    value = request.GET.get('then', '')
+    return value if value in AFTER_LOGIN and getattr(settings, 'STUDENT_WEBSITE_ENABLED', False) else ''
+
+
 def _code_page(request, form, notice=None):
-    return render(request, 'accounts/code.html', {'form': form, 'title': 'Enter your code', 'notice': notice})
+    return render(request, 'accounts/code.html', {'form': form, 'title': 'Enter your code', 'notice': notice,
+                                                  'then': _then(request)})
 
 
 def _code_sent(request, email):
@@ -109,6 +121,8 @@ def login(request):
                                         or check_password(form.cleaned_data['password'], current.password)):
                 auth_login(request, current)  # Django rotates the anonymous session key.
                 request.session.set_expiry(0)  # Browser-session cookie; server-side limit is 30 minutes.
+                if _then(request):
+                    return redirect(AFTER_LOGIN[_then(request)])
                 return redirect('student_web:dashboard' if getattr(settings, 'STUDENT_WEBSITE_ENABLED', False) else 'accounts:academic')
         form.add_error(None, form.get_invalid_login_error())  # Same generic error as a wrong password.
     return render(request, 'accounts/form.html', {'form': form, 'title': 'Login', 'submit': 'Login'})
@@ -162,7 +176,7 @@ def verify_code(request):
     # Checked BEFORE this try, so the guess that uses up the last try does not itself send a code.
     stale = bool(signup_codes.clean_code(form.cleaned_data['code'])) and signup_codes.needs_new_code(email)
     if signup_codes.verify(email, form.cleaned_data['code']):
-        return render(request, 'accounts/message.html', {'message': 'Email confirmed. You can now log in.'})
+        return render(request, 'accounts/message.html', {'message': 'Email confirmed. You can now log in.', 'then': _then(request)})
     if stale:
         # Owner's choice: an expired or locked code gets a fresh one automatically (within the
         # resend limit), so nobody is stuck hunting for the right button.
