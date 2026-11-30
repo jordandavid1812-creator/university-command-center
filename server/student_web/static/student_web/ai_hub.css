@@ -83,3 +83,4 @@
 .ai-final .button[data-share-card] { background:var(--color-primary); border-color:var(--color-primary); color:var(--color-on-primary); }
 @media print { .ai-ring { background:none; border:6px solid #10B981; } .ai-rates { display:none; } }
 @media (forced-colors:active) { .ai-ring { border:4px solid CanvasText; } .ai-meter { border:1px solid CanvasText; } }
+.ai-dots{color:var(--color-primary);font-size:1.25rem}

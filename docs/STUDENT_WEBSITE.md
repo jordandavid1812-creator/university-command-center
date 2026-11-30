@@ -1027,3 +1027,14 @@ Owner's choice. Tapping your name in the top bar (the chip with your round photo
 - Settings shows the bio and links to the profile. The privacy notice names the photo and the bio.
 - Tests: `web_tests/test_profile_page.py`, `security_tests/test_profile_photo_rls.py`,
   `tools/test_profile_browser.py`.
+
+## Dancing dots while something is sent
+
+Owner's choice. Instead of the word "Working…", a pressed submit button shows three bouncing dots
+in its own colour (`frontend/src/busy.ts` -> `busy.js`, loaded by `site.js`; styles in `brand.css`).
+`site.js` still writes "Working…" into the button, so screen readers hear it and the button keeps its
+size; the text is hidden from sight (`-webkit-text-fill-color: transparent`) and the dots are drawn
+over it. Icon-only buttons keep their icon. The AI Send page ("Making your quiz…") and the AI request
+page ("Still making it.") use the same dots instead of the old spinner. With reduced motion the dots
+stand still. Coming back with the browser's Back button restores the button. Without JavaScript the
+buttons work as before. Test: `tools/test_busy_dots_browser.py`.
