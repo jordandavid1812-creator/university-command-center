@@ -247,6 +247,19 @@ class AccountDeleteForm(StrictForm):
         return 'DELETE'
 
 
+class UsernameChangeForm(StrictForm):
+    """Changing your username (owner's choice). The password guards the account."""
+    new_username = forms.RegexField(r'\A[A-Za-z0-9][A-Za-z0-9_.-]{2,29}\Z', max_length=30, label='New username',
+                                    help_text='3–30 letters, numbers, dots, dashes or underscores. Capitals do not make '
+                                              'a different name: if David is taken, david is too.',
+                                    error_messages={'invalid': 'Use 3–30 letters, numbers, dots, dashes or underscores, '
+                                                               'starting with a letter or number.'},
+                                    widget=forms.TextInput(attrs={'autocomplete': 'username', 'autocapitalize': 'none',
+                                                                  'spellcheck': 'false'}))
+    password = forms.CharField(label='Your password', strip=False, max_length=128,
+                               widget=forms.PasswordInput(attrs={'autocomplete': 'current-password'}))
+
+
 class EmailChangeForm(StrictForm):
     """Launch step F, part 2: ask for a code at the new address. The password guards the account."""
     password = forms.CharField(label='Your password', strip=False, max_length=128,

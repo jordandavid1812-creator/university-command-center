@@ -87,4 +87,12 @@ class Command(BaseCommand):
             if cursor.fetchone()[0]:
                 cursor.execute(sql.SQL('GRANT SELECT, INSERT, DELETE ON accounts_signupcode TO {}').format(sql.Identifier(role)))
                 cursor.execute(sql.SQL('GRANT UPDATE (attempts, consumed_at) ON accounts_signupcode TO {}').format(sql.Identifier(role)))
+            # Changing your username (accounts.0009): only through these two functions, which check
+            # the 30-day limit and held names themselves. The login never gets UPDATE on username and
+            # has no access to accounts_usernamehold.
+            for function in ('public.ucc_username_available(text, uuid)', 'public.ucc_username_next_change(uuid)',
+                             'public.ucc_change_username(uuid, text)'):
+                cursor.execute('SELECT to_regprocedure(%s) IS NOT NULL', [function])
+                if cursor.fetchone()[0]:
+                    cursor.execute(sql.SQL('GRANT EXECUTE ON FUNCTION {} TO {}').format(sql.SQL(function), sql.Identifier(role)))
         self.stdout.write('Separate authentication role configured; academic runtime privileges unchanged.')

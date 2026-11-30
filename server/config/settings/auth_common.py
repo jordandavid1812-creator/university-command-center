@@ -58,7 +58,7 @@ def configure(namespace):
                           "resend": (5, 3600), "verify": (20, 3600), "reset-confirm": (20, 3600),
                           "password-change": (5, 900), "verify-code": (20, 3600),
                           "delete-account": (5, 3600), "change-email": (5, 3600),
-                          "change-email-code": (20, 3600)},
+                          "change-email-code": (20, 3600), "change-username": (5, 3600)},
         # S0-01: forwarded headers are never trusted until a reviewed deployment
         # topology lists its proxy networks here. Keep empty in every profile.
         UCC_TRUSTED_PROXIES=(),

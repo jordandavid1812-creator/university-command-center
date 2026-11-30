@@ -554,3 +554,27 @@ and switches the box back to hidden before its form is sent, so browsers never s
 plain text. It keeps its place when the site's ripple effect marks it (`.has-ripple`).
 Nothing is stored or sent. Without JavaScript the boxes are ordinary password boxes.
 Test: `tools/test_password_eye_browser.py`.
+
+
+## Changing your username
+
+Owner's choice (accounts.0009, `accounts/username_change.py`, `/settings/username/`, linked from the
+profile page). The student types their current password and the new username (rate limited:
+`change-username`). The change happens only in the database function `public.ucc_change_username`,
+SECURITY DEFINER with a fixed `search_path`:
+
+- the format is checked again (3–30 letters, digits, `_ . -`, starting with a letter or digit);
+- at most one change every 30 days (`ucc_username_next_change` tells the page the next date);
+- a name is refused if another account has it, capitals ignored (the `lower(username)` index), or
+  if someone else changed away from it in the last 30 days (`accounts_usernamehold`); the owner may
+  change back;
+- the old name is held for 30 days; expired holds are deleted on the next change;
+- two students asking for the same name at once are serialised with an advisory lock.
+
+`public.ucc_username_available` lets open sign-up refuse held names too. The auth role gets EXECUTE on
+these three functions only (configure_auth_role): it still has no UPDATE on `accounts_student.username`
+(the historical isolation tests are unchanged) and no access to `accounts_usernamehold`; PUBLIC, the
+runtime role and Supabase's Data API get nothing. Sessions, trusted devices (bound to the student id)
+and the password are not touched. A notice is emailed to the account's address. Account deletion
+removes the holds (academics.0036). The holds are security records, not study records, so backups
+leave them out. The privacy notice describes them.
