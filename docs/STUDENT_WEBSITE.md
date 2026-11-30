@@ -1000,3 +1000,30 @@ Owner's choice. Layout and interactivity only: no AI request, prompt, limit or s
 
 Tests: `web_tests/test_ai_hub.py`, `tools/test_ai_hub_browser.py`.
 
+
+## Profile page
+
+Owner's choice. Tapping your name in the top bar (the chip with your round photo) opens `/profile/`
+(`student_web/profile_views.py`, `profile_page.html`, `profile.css`). Only its owner can see it.
+
+- **Hero:** your photo in a circle with a pen badge, your name (full name, else display name, else
+  username), @username, your short bio, and your university, programme and level. "Edit details" and
+  "Edit full name" open the existing forms with `?from=profile`, so saving returns to the profile
+  (without it they still return to Settings, as before).
+- **Photo:** tap the circle (or focus it and press Enter) to choose a picture. With JavaScript
+  (`frontend/src/profile.ts` -> `profile.js`) it is cropped to a centred square, made 512 x 512 and
+  saved as a fresh JPEG in the browser, previewed on a canvas inside the circle (the CSP allows no
+  `blob:` images), and "Save photo" appears. Without JavaScript the file is sent as chosen. Either way
+  the server (`academics/photos.py`) accepts only real JPEG, PNG or WebP bytes up to 1 MB and removes
+  hidden metadata such as location before storing it. "Remove photo" goes back to your initials.
+- **Serving** (`/profile/photo/`): your photo, or an SVG of your initials when there is none, with
+  `nosniff`, a sandbox CSP, `Cross-Origin-Resource-Policy: same-origin`, `Cache-Control: private,
+  no-cache` and `Vary: Cookie`. The browser asks on each page whether it changed; the answer is
+  usually an empty 304 from a small query that never reads the picture.
+- **Academic snapshot:** CGPA and class standing, study streak (and best), level and XP, courses saved
+  and graded: the dashboard's own numbers, read the same way. Nothing new is stored.
+- **Account:** @username, email address with Verified / Not verified, member since, and "Change email"
+  (the existing code-confirmed flow). Changing your password stays in Settings.
+- Settings shows the bio and links to the profile. The privacy notice names the photo and the bio.
+- Tests: `web_tests/test_profile_page.py`, `security_tests/test_profile_photo_rls.py`,
+  `tools/test_profile_browser.py`.

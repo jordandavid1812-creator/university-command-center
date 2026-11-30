@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from django.core.paginator import Paginator, EmptyPage
 from django.db.models import Count, Q
-from .models import (Assignment, ClassSession, Course, StudyPlan, StudyTopic, MaterialFile, Semester, StudentProfile, StudyAiRequest, StudyAiResult,
+from .models import (ProfilePhoto, Assignment, ClassSession, Course, StudyPlan, StudyTopic, MaterialFile, Semester, StudentProfile, StudyAiRequest, StudyAiResult,
                      StudyMaterial, QuizMistake, DailyTask, MAX_MISTAKES_PER_STUDENT, MAX_DAILY_TASKS, DAILY_TASK_KEEP_DAYS)
 from .ownership import database_alias, student_transaction
 from .services import (AI_DAY_ZONE, MAX_AI_RESULTS_PER_STUDENT, ai_daily_limit, InvalidRecord, RecordNotFound, ai_day_range,
@@ -331,6 +331,8 @@ def export_records(identity):
         topics = list(_records(StudyTopic, owner).order_by("plan_id", "planned_date", "position", "id")[:MAX_PLANS * 60 + 1])
         mistakes = list(_records(QuizMistake, owner).order_by("created_at", "id")[:MAX_MISTAKES_PER_STUDENT + 1])
         daily_tasks = list(_records(DailyTask, owner).order_by("day", "created_at", "id")[:MAX_EXPORT_DAILY_TASKS + 1])
+        # Profile photo: its type, size and date only; the picture itself is never exported (like study files).
+        photo = _records(ProfilePhoto, owner).values("content_type", "size", "updated_at").first()
     if (len(daily_tasks) > MAX_EXPORT_DAILY_TASKS or len(mistakes) > MAX_MISTAKES_PER_STUDENT or len(classes) > MAX_CLASSES or len(plans) > MAX_PLANS or len(topics) > MAX_PLANS * 60 or len(semesters) > MAX_SEMESTERS or len(courses) > MAX_COURSES
             or len(assignments) > MAX_EXPORT_ASSIGNMENTS or len(materials) > MAX_EXPORT_MATERIALS
             or len(ai_requests) > MAX_EXPORT_AI_REQUESTS or len(ai_results) > MAX_AI_RESULTS_PER_STUDENT):
@@ -338,4 +340,4 @@ def export_records(identity):
     return {"semesters": semesters, "courses": courses, "assignments": assignments,
             "materials": materials, "stored": stored, "profile": profile,
             "ai_requests": ai_requests, "ai_results": ai_results, "classes": classes, "plans": plans, "topics": topics,
-            "mistakes": mistakes, "daily_tasks": daily_tasks}
+            "mistakes": mistakes, "daily_tasks": daily_tasks, "photo": photo}

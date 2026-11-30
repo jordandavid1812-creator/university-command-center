@@ -745,7 +745,7 @@ def full_name_edit(request, identity):
                 student.full_name = clean_full_name(form.cleaned_data['full_name'])
                 student.save(using='auth', update_fields=['full_name', 'updated_at'])
                 messages.success(request, 'Full name saved. Your username and sign-in details are unchanged.')
-                return redirect('student_web:settings')
+                return redirect('student_web:profile' if request.GET.get('from') == 'profile' else 'student_web:settings')
         elif request.method == 'POST':
             status = 400
     return render(request, 'student_web/full_name.html', {'form': form}, status=status)
@@ -912,7 +912,8 @@ def profile_edit(request, identity):
                 status = 400
             else:
                 messages.success(request, 'Profile saved.')
-                return redirect('student_web:settings')
+                # The profile page's "Edit details" link adds ?from=profile to come back to it.
+                return redirect('student_web:profile' if request.GET.get('from') == 'profile' else 'student_web:settings')
         else:
             status = 400
     return render(request, 'student_web/profile.html', {'form': form}, status=status)

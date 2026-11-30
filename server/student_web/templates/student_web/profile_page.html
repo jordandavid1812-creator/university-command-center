@@ -1,0 +1,67 @@
+{% extends 'accounts/base.html' %}
+{% block title %}Your profile · UniCommand{% endblock %}
+{% block extra_styles %}{% load static %}<link rel="stylesheet" href="{% static 'student_web/profile.css' %}">{% endblock %}
+{% block content %}{% with s=snapshot %}
+{% if photo_form.errors %}<div class="notice error" id="error-summary" tabindex="-1" role="alert"><h2>Your photo was not saved</h2><ul>{% for error in photo_form.photo.errors %}<li><a href="#id_photo">{{ error }}</a></li>{% endfor %}{% for error in photo_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+<section class="profile-hero" aria-labelledby="profile-name">
+  <div class="profile-photo-col">
+  <form method="post" action="{% url 'student_web:profile-photo-upload' %}" enctype="multipart/form-data" class="profile-photo-form" data-profile-photo>
+    {% csrf_token %}
+    <input class="profile-file" type="file" name="photo" id="id_photo" accept="image/jpeg,image/png,image/webp" required aria-describedby="photo-help"{% if photo_form.photo.errors %} aria-invalid="true"{% endif %}>
+    <label class="profile-photo-wrap" for="id_photo" title="Change photo">
+      <img class="profile-photo" src="{% url 'student_web:profile-photo' %}?v={{ photo_version }}" alt="" width="128" height="128" data-profile-preview>
+      <span class="profile-photo-pen" aria-hidden="true"><i class="profile-icon icon-pen"></i></span>
+      <span class="sr-only">{% if has_photo %}Change your profile photo{% else %}Add a profile photo{% endif %}</span>
+    </label>
+    <p class="profile-photo-help" id="photo-help">Tap to change · only you can see it</p>
+    <p class="profile-photo-status" data-profile-status role="status"></p>
+    <div class="profile-photo-save" data-profile-save><button class="button" type="submit">Save photo</button></div>
+  </form>
+  {% if has_photo %}<form method="post" action="{% url 'student_web:profile-photo-remove' %}" class="profile-remove">{% csrf_token %}<button class="text-button" type="submit">Remove photo</button></form>{% endif %}
+  </div>
+  <div class="profile-intro">
+    <p class="eyebrow">Your profile</p>
+    <h1 id="profile-name">{{ name }}</h1>
+    <p class="profile-handle">@{{ student.username }}</p>
+    {% if profile.bio %}<p class="profile-bio">{{ profile.bio }}</p>{% else %}<p class="profile-bio is-empty">Add a short bio so this page feels like yours.</p>{% endif %}
+    {% if profile.institution or profile.programme or profile.level %}<ul class="profile-school" aria-label="School details">
+      {% if profile.institution %}<li><i class="profile-icon icon-school" aria-hidden="true"></i>{{ profile.institution }}</li>{% endif %}
+      {% if profile.programme %}<li><i class="profile-icon icon-programme" aria-hidden="true"></i>{{ profile.programme }}</li>{% endif %}
+      {% if profile.level %}<li><i class="profile-icon icon-level" aria-hidden="true"></i>{{ profile.get_level_display }}</li>{% endif %}
+    </ul>{% endif %}
+    <div class="action-row profile-actions">
+      <a class="button" href="{% url 'student_web:profile-edit' %}?from=profile">Edit details</a>
+      <a class="button secondary" href="{% url 'student_web:full-name' %}?from=profile">Edit full name</a>
+    </div>
+  </div>
+</section>
+
+<div class="profile-grid">
+
+<section class="panel profile-panel" aria-labelledby="snapshot-heading">
+  <h2 id="snapshot-heading">Academic snapshot</h2>
+  <dl class="profile-stats">
+    <div class="profile-stat is-cgpa"><dt>CGPA</dt><dd><strong>{% if s.cgpa != None %}{{ s.cgpa|floatformat:2 }}{% else %}–{% endif %}</strong><span> / {{ s.scale.max }}</span></dd>
+      <dd class="profile-stat-note">{% if s.cgpa == None %}Add a grade to see it{% elif s.standing.current %}{{ s.standing.current.name }}{% elif s.standing %}Below the Pass band{% else %}{{ s.scale.name }} scale{% endif %}</dd></div>
+    <div class="profile-stat"><dt>Study streak</dt><dd><strong>{{ s.streak.current }}</strong><span> day{{ s.streak.current|pluralize }}</span></dd>
+      <dd class="profile-stat-note">Best {{ s.streak.best }} day{{ s.streak.best|pluralize }}</dd></div>
+    <div class="profile-stat"><dt>Level</dt><dd><strong>{{ s.level.number }}</strong><span> {{ s.level.name }}</span></dd>
+      <dd class="profile-stat-note"><meter min="0" max="100" value="{{ s.level.percent }}" aria-label="Progress to the next level">{{ s.level.percent }}%</meter> {{ s.level.xp }} XP</dd></div>
+    <div class="profile-stat"><dt>Courses</dt><dd><strong>{{ s.courses }}</strong><span> saved</span></dd>
+      <dd class="profile-stat-note">{{ s.graded }} graded</dd></div>
+  </dl>
+  <div class="action-row"><a class="button secondary" href="{% url 'student_web:overview' %}">See GPA &amp; CGPA</a></div>
+</section>
+
+<section class="panel profile-panel" aria-labelledby="account-heading">
+  <h2 id="account-heading">Account</h2>
+  <dl class="profile-account">
+    <div><dt>Username</dt><dd>@{{ student.username }}</dd></div>
+    <div><dt>Email address</dt><dd>{% if student.email %}{{ student.email }} {% if student.email_verified_at %}<span class="badge complete">Verified</span>{% else %}<span class="badge today">Not verified</span>{% endif %}{% else %}Not set{% endif %}</dd></div>
+    <div><dt>Member since</dt><dd><time datetime="{{ student.created_at|date:'Y-m-d' }}">{{ student.created_at|date:'j F Y' }}</time></dd></div>
+    <div><dt>Password</dt><dd>Change it in <a href="{% url 'student_web:settings' %}">Settings</a>.</dd></div>
+  </dl>
+  <div class="action-row"><a class="button secondary" href="{% url 'student_web:email-change' %}">Change email</a><a class="button secondary" href="{% url 'student_web:settings' %}">Settings</a></div>
+</section>
+</div>
+{% endwith %}{% endblock %}
