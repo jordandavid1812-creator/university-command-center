@@ -199,13 +199,28 @@ year); nothing is stored in the database. Unknown cookie values fall back to Sys
 - Dark values live in `student_web/static/student_web/theme-dark.css`, which defines
   the same colour names as `site.css`. It loads after the page styles: always for Dark,
   only when the device prefers dark for System, never for Light. It applies to screens
-  only, so printouts stay light. No JavaScript is involved.
+  only, so printouts stay light. The server writes it into `<head>` from the cookie, so every
+  page opens in the chosen mode with no flash and no inline script (the CSP allows none).
+- **Instant switch** (owner's choice; `frontend/src/theme.ts`, compiled to `theme.js`, loaded by
+  `site.js`): pressing System, Light or Dark in the top bar or phone menu, or picking a Display
+  radio button in Settings, changes the page at once with no reload. It switches the dark
+  stylesheet's `media`, sets `<html data-theme>`, marks the pressed button on every switch, and
+  announces "Display set to ...". It then posts the same form in the background with
+  `X-UCC-Fetch: 1`; the server sets the same cookie and answers an empty 204 (no message). If the
+  save fails, the page goes back to the previous mode and says so. No browser storage is used
+  (AGENTS.md). Without JavaScript the buttons are ordinary form posts that return to the same page.
+- `site.js`'s "Working…" feedback keeps the pressed button's name and value (a disabled button is
+  not sent, which used to make the top-bar switch fail with "Check your request"), and icon-only
+  buttons keep their icon instead of overflowing with text. The switch sits above the rest of the
+  top bar (`z-index`) and clips its contents; the greeting is cut with an ellipsis instead of
+  running under it.
 - `tools/test_frontend_foundation_browser.py` checks every visible text element on the
   dashboard, courses, form-error and login pages for at least 4.5:1 contrast (3:1 for
   large text) in dark mode, plus controls in default and hover states. A new colour or
   component must keep these tests passing in both modes.
 - Historical test change: the earlier light-only check now expects System to follow
   the device; Light staying light and print staying light are tested separately.
+- Tests: `web_tests/test_theme_switch.py` and `tools/test_theme_switch_browser.py`.
 
 ## Your data, storage and sessions
 
