@@ -61,10 +61,11 @@ class UsernameTaken(Exception):
 
 
 def _username_taken(values):
-    # Exact match, like the database's unique rule (usernames are case-sensitive). Invite-only
-    # sign-up keeps the original generic reply so an invite cannot be used to probe accounts.
+    # Ignoring capitals, like the database's unique rule (owner's choice: if "David" exists, "david"
+    # is taken too). Invite-only sign-up keeps the original generic reply so an invite cannot be
+    # used to probe accounts.
     return (not getattr(settings, 'UCC_REQUIRE_INVITE', False)
-            and Student.objects.using('auth').filter(username=values['username']).exists())
+            and Student.objects.using('auth').filter(username__iexact=values['username']).exists())
 
 
 def register(values):

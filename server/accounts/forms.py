@@ -20,7 +20,8 @@ class FullNameField(forms.CharField):
 class RegistrationForm(forms.Form):
     full_name = FullNameField()
     username = forms.RegexField(r"\A[A-Za-z0-9][A-Za-z0-9_.-]{2,29}\Z", max_length=30,
-                               help_text="3–30 ASCII characters; usernames are case-sensitive.")
+                               help_text="3–30 letters, numbers, dots, dashes or underscores. Each username is unique, "
+                                         "capitals or not: if David is taken, david is too.")
     email = forms.EmailField(max_length=254)
     password1 = forms.CharField(label="Password", widget=forms.PasswordInput, strip=False, max_length=128)
     password2 = forms.CharField(label="Confirm password", widget=forms.PasswordInput, strip=False, max_length=128)

@@ -188,7 +188,7 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
-      - run: git diff --exit-code -- server/student_web/static/student_web/app.js server/student_web/static/student_web/reminders.js server/student_web/static/student_web/share.js server/student_web/static/student_web/command.js server/student_web/static/student_web/theme.js server/student_web/static/student_web/profile.js
+      - run: git diff --exit-code -- server/student_web/static/student_web/app.js server/student_web/static/student_web/reminders.js server/student_web/static/student_web/share.js server/student_web/static/student_web/command.js server/student_web/static/student_web/theme.js server/student_web/static/student_web/profile.js server/student_web/static/student_web/password.js
       - run: python tools/test_redesign_browser.py -v
       - run: python tools/test_class_bands_browser.py -v
       - run: python tools/test_reminders_browser.py -v
@@ -200,6 +200,7 @@ jobs:
       - run: python tools/test_share_cards_browser.py -v
       - run: python tools/test_share_card_look_browser.py -v
       - run: python tools/test_theme_switch_browser.py -v
+      - run: python tools/test_password_eye_browser.py -v
       - run: python tools/test_command_centre_browser.py -v
       - run: python tools/test_cgpa_scale_browser.py -v
       - run: python tools/test_timetable_day_browser.py -v

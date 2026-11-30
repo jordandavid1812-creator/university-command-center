@@ -40,6 +40,9 @@ class Student(AbstractBaseUser):
                                    name="student_full_name_safe"),
             models.UniqueConstraint(Lower("email"), condition=models.Q(email__isnull=False),
                                     name="student_email_unique"),
+            # Owner's choice: one owner per username whatever the capitals ("David" blocks "david").
+            # Existing usernames keep their exact spelling; sign-in still uses the exact spelling.
+            models.UniqueConstraint(Lower("username"), name="student_username_unique_ignoring_case"),
             models.CheckConstraint(condition=models.Q(email__isnull=True) | (
                 ~models.Q(email="") & models.Q(email=Lower(Trim("email")))), name="student_email_normalized"),
         ]
