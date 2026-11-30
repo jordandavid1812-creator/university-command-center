@@ -1,31 +1,36 @@
 /* UniCommand Pro waitlist page (owner's choice). */
-.pro-offer{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:center}
+.pro-offer{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:32px;align-items:stretch}
 .pro-price h2{margin-top:0}
 .pro-amount{margin:6px 0 10px;font-size:1.05rem;color:var(--color-text-muted)}
 .pro-amount strong{display:inline-block;font-size:2.6rem;line-height:1;letter-spacing:-.03em;color:var(--color-text);font-variant-numeric:tabular-nums;margin-right:6px}
 .pro-founding{padding:12px 14px;border-radius:var(--radius-control,10px);background:var(--color-warning-bg);color:var(--color-warning-text)}
-.pro-join{display:grid;gap:12px;justify-items:start;padding:20px;border:1px solid var(--color-border-subtle);border-radius:var(--radius-control,10px);background:var(--color-surface-raised)}
-.pro-join .button{min-width:220px;justify-content:center}
+.pro-join{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px;border:1px solid var(--color-border-subtle);border-radius:var(--radius-control,10px);background:var(--color-surface-raised)}
+.pro-join form,.pro-join .button{width:100%}
+.pro-join .button{justify-content:center}
+.pro-join p{margin:0}
 .pro-status{margin:0}
-/* A small three-column table: it fits any phone, so it skips the site's 640px table minimum. */
-.main-content .panel table.pro-compare{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.pro-compare col.pro-feature{width:40%}
-.pro-compare th[scope=row]{min-width:0}
-.pro-compare th,.pro-compare td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--color-border-subtle);vertical-align:top}
-.pro-compare thead th{font-size:var(--type-meta,.85rem);color:var(--color-text-muted);font-weight:700}
-.pro-compare tbody th{font-weight:700}
-.pro-compare tr:last-child>*{border-bottom:0}
+
+/* "What Pro adds": the table is shown as a grid of feature cards on every screen, so long text
+   always wraps inside its card. Each card: the feature, the Pro benefit, then the free plan. */
+.main-content .panel table.pro-compare{display:block;width:100%;min-width:0;border:0;background:transparent;box-shadow:none;font-variant-numeric:tabular-nums}
+.pro-compare thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pro-compare colgroup{display:none}
+.pro-compare tbody{background:transparent;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.pro-compare tr{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border:1px solid var(--color-border-subtle);
+  border-radius:var(--radius-control,12px);background:var(--color-surface)}
+.pro-compare th,.pro-compare td{display:block;padding:0;border:0;text-align:left;min-width:0;max-width:none;overflow-wrap:anywhere;white-space:normal}
+.pro-compare tbody th{font-size:1rem;font-weight:750}
+.pro-compare td[data-label="Pro"]{order:1;color:var(--color-success-text);line-height:1.4}
+.pro-compare td[data-label="Free"]{order:2;margin-top:auto;padding-top:8px;border-top:1px dashed var(--color-border-subtle);
+  font-size:.9rem;color:var(--color-text-muted)}
+.pro-compare td::before{content:attr(data-label) ": ";font-weight:700}
+.pro-compare td[data-label="Pro"]::before{color:var(--color-text)}
+
 @media(max-width:640px){
   .pro-offer{grid-template-columns:minmax(0,1fr)}
-  .pro-join{justify-items:stretch}
-  .pro-join form,.pro-join .button{width:100%}
-  /* Phones: one small card per feature (name, then Free and Pro lines) instead of thin columns. */
-  .pro-compare thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .pro-compare colgroup{display:none}
-  .main-content .panel table.pro-compare,.pro-compare tbody,.pro-compare tr{display:block;width:100%}
-  .pro-compare tr{padding:12px 0;border-bottom:1px solid var(--color-border-subtle)}
+  /* Phones: one card per row, as a simple list. */
+  .pro-compare tbody{grid-template-columns:minmax(0,1fr);gap:0}
+  .pro-compare tr{padding:12px 0;border:0;border-bottom:1px solid var(--color-border-subtle);border-radius:0;background:none}
   .pro-compare tr:last-child{border-bottom:0}
-  .pro-compare th,.pro-compare td{display:block;padding:2px 0;border:0}
-  .pro-compare tbody th{font-size:1rem;margin-bottom:4px}
-  .pro-compare td::before{content:attr(data-label) ": ";font-weight:700;color:var(--color-text-muted)}
+  .pro-compare td[data-label="Free"]{order:0;margin-top:0;padding-top:0;border-top:0;font-size:inherit}
 }
