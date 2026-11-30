@@ -200,6 +200,10 @@ Email change (step F, part 2): only through accounts.email_change, after the cur
 code sent to the NEW address (accounts_signupcode rows with new_email). The auth role may UPDATE only
 email (plus the existing password/last_login/email_verified_at/full_name/updated_at) on accounts_student, never
 username, id or is_active. Never reveal whether another account uses an address; tell the old address.
+Username change (owner's choice): only through public.ucc_change_username (accounts.0009, SECURITY DEFINER),
+after the current password; once per 30 days; old names held 30 days in accounts_usernamehold; unique ignoring
+capitals. The auth role may only EXECUTE the three ucc_username functions: still no UPDATE on username and no
+access to accounts_usernamehold; the runtime role gets neither. Email the account after a change.
 
 Self-reported full names: accounts_student.full_name is optional, editable and independent of username.
 Use the existing live-session boundary and auth role; runtime cannot read or update account names.

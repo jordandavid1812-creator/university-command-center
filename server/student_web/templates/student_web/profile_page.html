@@ -56,12 +56,12 @@
 <section class="panel profile-panel" aria-labelledby="account-heading">
   <h2 id="account-heading">Account</h2>
   <dl class="profile-account">
-    <div><dt>Username</dt><dd>@{{ student.username }}</dd></div>
+    <div><dt>Username</dt><dd>@{{ student.username }} <a href="{% url 'student_web:username-change' %}">Change</a></dd></div>
     <div><dt>Email address</dt><dd>{% if student.email %}{{ student.email }} {% if student.email_verified_at %}<span class="badge complete">Verified</span>{% else %}<span class="badge today">Not verified</span>{% endif %}{% else %}Not set{% endif %}</dd></div>
     <div><dt>Member since</dt><dd><time datetime="{{ student.created_at|date:'Y-m-d' }}">{{ student.created_at|date:'j F Y' }}</time></dd></div>
     <div><dt>Password</dt><dd>Change it in <a href="{% url 'student_web:settings' %}">Settings</a>.</dd></div>
   </dl>
-  <div class="action-row"><a class="button secondary" href="{% url 'student_web:email-change' %}">Change email</a><a class="button secondary" href="{% url 'student_web:settings' %}">Settings</a></div>
+  <div class="action-row"><a class="button secondary" href="{% url 'student_web:username-change' %}">Change username</a><a class="button secondary" href="{% url 'student_web:email-change' %}">Change email</a><a class="button secondary" href="{% url 'student_web:settings' %}">Settings</a></div>
 </section>
 </div>
 {% endwith %}{% endblock %}

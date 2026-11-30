@@ -786,6 +786,58 @@ def _email_change_page(request, identity, form=None, code_form=None, notice=None
         'pending': email_change.pending(request.user.pk), 'notice': notice}, status=status)
 
 
+USERNAME_MESSAGES = {
+    'same': 'That is already your username.',
+    'taken': 'That username is taken, or someone gave it up recently. Choose another.',
+    'invalid': 'Use 3–30 letters, numbers, dots, dashes or underscores, starting with a letter or number.',
+}
+
+
+def _username_next_change(student_id):
+    """When this student may change their username again, or None if they may now."""
+    from django.db import connections
+    # The held-names table is not readable by the website logins; this database function answers.
+    with connections['auth'].cursor() as cursor:
+        cursor.execute('SELECT public.ucc_username_next_change(%s)', [student_id])
+        return cursor.fetchone()[0]
+
+
+@protected(('GET', 'POST'))
+@sensitive_post_parameters()
+def username_change(request, identity):
+    """Changing your username (owner's choice): password + new name, once every 30 days, old name held for
+    30 days (accounts.username_change). Sessions and the password are not changed."""
+    from django.contrib.auth.hashers import check_password
+    from accounts import username_change as changes
+    from accounts.models import Student
+    from accounts.throttling import rate_limit
+    form = forms.UsernameChangeForm(request.POST if request.method == 'POST' else None)
+    next_change = _username_next_change(request.user.pk)
+    status = 200
+    if request.method == 'POST':
+        limited = rate_limit(request, 'change-username')
+        if limited is not None:
+            return limited
+        status = 400
+        if form.is_valid():
+            current = Student.objects.using('auth').filter(pk=request.user.pk, is_active=True).first()
+            if current is None or not check_password(form.cleaned_data['password'], current.password):
+                form.add_error('password', 'That password is not right. Nothing was changed.')
+            else:
+                result = changes.change(current.pk, form.cleaned_data['new_username'])
+                if result == changes.CHANGED:
+                    messages.success(request, f'Your username is now {form.cleaned_data["new_username"]}. Use it next '
+                                              'time you sign in. A notice was sent to your email address.')
+                    return redirect('student_web:profile')
+                if result == changes.TOO_SOON:
+                    next_change = _username_next_change(current.pk)
+                    form.add_error(None, 'You changed your username recently. You can change it again on '
+                                         f'{timezone.localtime(next_change).strftime("%-d %B %Y") if next_change else "a later date"}.')
+                else:
+                    form.add_error('new_username', USERNAME_MESSAGES.get(result, USERNAME_MESSAGES['invalid']))
+    return render(request, 'student_web/username_change.html', {'form': form, 'next_change': next_change}, status=status)
+
+
 @protected(('GET', 'POST'))
 def email_change(request, identity):
     """Launch step F, part 2: the password and the new address; a code goes to the new address."""

@@ -1,0 +1,7 @@
+{% extends 'accounts/base.html' %}
+{% block title %}Change your username · UniCommand{% endblock %}
+{% block content %}<div class="page-heading"><div><p class="eyebrow">Your profile</p><h1>Change your username</h1><p>Your username is <strong>@{{ request.user.username }}</strong>. You sign in with it.</p></div></div>
+<section class="panel form-panel" aria-labelledby="username-heading"><h2 id="username-heading">New username</h2>
+{% if next_change %}<p class="notice info" role="status">You changed your username recently. You can change it again on <strong>{{ next_change|date:'j F Y' }}</strong>.</p>{% endif %}
+<ul class="muted"><li>You can change it once every 30 days.</li><li>Your old username stays reserved for 30 days, so nobody else can take it straight away.</li><li>Capitals do not make a different name: if David is taken, david is too.</li><li>Your password, your records and this sign-in stay the same. We email you to say it changed.</li></ul>
+<form method="post" class="stacked-form">{% csrf_token %}{% include 'student_web/components/form_fields.html' %}<div class="action-row"><button class="button" type="submit"{% if next_change %} disabled{% endif %}>Change username</button><a class="button secondary" href="{% url 'student_web:profile' %}">Back to profile</a></div></form></section>{% endblock %}

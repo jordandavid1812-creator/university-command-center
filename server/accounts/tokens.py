@@ -64,8 +64,11 @@ def _username_taken(values):
     # Ignoring capitals, like the database's unique rule (owner's choice: if "David" exists, "david"
     # is taken too). Invite-only sign-up keeps the original generic reply so an invite cannot be
     # used to probe accounts.
-    return (not getattr(settings, 'UCC_REQUIRE_INVITE', False)
-            and Student.objects.using('auth').filter(username__iexact=values['username']).exists())
+    # A name someone gave up in the last 30 days stays reserved too (accounts.username_change).
+    if getattr(settings, 'UCC_REQUIRE_INVITE', False):
+        return False
+    from .username_change import available
+    return not available(values['username'])
 
 
 def register(values):

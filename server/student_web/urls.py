@@ -26,6 +26,7 @@ urlpatterns = [
     path('settings/full-name/', views.full_name_edit, name='full-name'),
     path('settings/delete-account/', views.account_delete, name='account-delete'),
     path('settings/change-email/', views.email_change, name='email-change'),
+    path('settings/username/', views.username_change, name='username-change'),
     path('settings/change-email/confirm/', views.email_change_confirm, name='email-change-confirm'),
     path('settings/display/', views.display_preference, name='display-preference'),
     path('settings/grade-scale/', views.grading_scale, name='grading-scale'),

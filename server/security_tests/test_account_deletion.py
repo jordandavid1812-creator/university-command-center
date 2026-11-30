@@ -24,6 +24,7 @@ OWNED = {
     'academics_quizmistake': 'owner_id',
     'academics_dailytask': 'owner_id',
     'academics_profilephoto': 'owner_id',
+    'accounts_usernamehold': 'student_id',
 }
 
 
@@ -72,6 +73,9 @@ class AccountDeletionTests(StudentSecurityCase):
             cursor.execute("""INSERT INTO accounts_signupcode (id, digest, created_at, expires_at, attempts, student_id)
                               VALUES (%s, %s, %s, %s, 0, %s)""",
                            [uuid.uuid4(), hexdigest('code' + label), now, now + timedelta(minutes=1), student_id])
+            # A username given up recently (accounts.0009, academics.0036).
+            cursor.execute("""INSERT INTO accounts_usernamehold (id, username_key, created_at, expires_at, student_id)
+                              VALUES (%s, %s, %s, %s, %s)""", [uuid.uuid4(), f'old-{label}', now, now + timedelta(days=30), student_id])
 
     def counts(self, student_id):
         """Real rows per table for one student. Row-level security is forced even on the table owner,
