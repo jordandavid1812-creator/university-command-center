@@ -243,3 +243,12 @@ main.main-content .panel{padding:var(--card-pad);border-radius:var(--radius-card
 .metric strong,.dashboard-gpa,.dashboard-stats dd,.gpa-cell,#actual-cgpa-value,.preview-cgpa,.standing-cgpa,.cc-number,.ladder-next strong,
 .main-content td,.main-content dd{font-variant-numeric:tabular-nums}
 @media print{main.main-content .panel{box-shadow:none;backdrop-filter:none}}
+/* Show/hide password (owner's choice; password.ts): an eye button inside every password box. */
+.pw-field{position:relative;display:block}
+.pw-field input{width:100%;padding-right:52px!important}
+.pw-toggle,.pw-toggle.has-ripple{position:absolute;top:50%;right:4px;display:grid;place-items:center;width:44px;height:40px;margin-top:-20px;
+  border:0;border-radius:8px;background:transparent;color:var(--color-text-muted);cursor:pointer}
+.pw-toggle:hover{color:var(--color-text);background:var(--color-surface-raised)}
+.pw-icon{width:20px;height:20px;background:currentColor;-webkit-mask:url(icons/eye.svg) center/contain no-repeat;mask:url(icons/eye.svg) center/contain no-repeat}
+.pw-toggle.is-shown .pw-icon{-webkit-mask-image:url(icons/eye-off.svg);mask-image:url(icons/eye-off.svg)}
+@media (forced-colors:active){.pw-icon{background:ButtonText}}

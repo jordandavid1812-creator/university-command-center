@@ -93,7 +93,14 @@ Account migration `0002_accounttoken_auththrottle_student_email_and_more` adds:
 - Django's standard `django_session` table, enabled by authentication profiles.
 
 New usernames use 3–30 ASCII letters/digits/underscore/dot/hyphen, starting with
-an alphanumeric character, and are case-sensitive. Existing internal username
+an alphanumeric character. Owner's choice (accounts.0008): usernames are **unique
+ignoring capitals**: a unique index on `lower(username)` means that if "David" exists,
+"david" or "DAVID" cannot be registered (open sign-up says the username is taken).
+Existing usernames keep their exact spelling, and signing in still needs that exact
+spelling. Before the index was added, the live database had no two usernames that
+differed only in capitals. Historical test change: `DeviceIdentityBindingTests` used
+"Jordan" and "jordan" as two accounts; the second is now "jordan-b", and the case test
+asserts that "jordan" is refused and never signs in as "Jordan". Existing internal username
 storage remains compatible (150 characters). Email is not a login identifier;
 registration lowercases it and requires it to be unique. Internationalized email
 addresses, social login and username changes are not implemented. Email change: see below.
@@ -536,3 +543,14 @@ Both are on only in the public profiles (`public_site`); off locally and in test
   cookie is essential, so no consent is needed; the privacy notice lists them all, including this
   one (`LEGAL_UPDATED` 23 November 2026). Styles: `notice.css`, loaded only when the bar or the box
   is shown.
+
+
+## Show/hide password
+
+Owner's choice (`frontend/src/password.ts` -> `password.js`, loaded by `site.js`): every
+password box gets an eye button inside it. It shows the password as text and hides it
+again, says "Show password" / "Hide password" with `aria-pressed` and `aria-controls`,
+and switches the box back to hidden before its form is sent, so browsers never save it as
+plain text. It keeps its place when the site's ripple effect marks it (`.has-ripple`).
+Nothing is stored or sent. Without JavaScript the boxes are ordinary password boxes.
+Test: `tools/test_password_eye_browser.py`.
