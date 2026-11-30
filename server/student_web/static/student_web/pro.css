@@ -19,5 +19,13 @@
   .pro-offer{grid-template-columns:minmax(0,1fr)}
   .pro-join{justify-items:stretch}
   .pro-join form,.pro-join .button{width:100%}
-  .pro-compare th,.pro-compare td{padding:10px 6px;font-size:.9rem}
+  /* Phones: one small card per feature (name, then Free and Pro lines) instead of thin columns. */
+  .pro-compare thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .pro-compare colgroup{display:none}
+  .main-content .panel table.pro-compare,.pro-compare tbody,.pro-compare tr{display:block;width:100%}
+  .pro-compare tr{padding:12px 0;border-bottom:1px solid var(--color-border-subtle)}
+  .pro-compare tr:last-child{border-bottom:0}
+  .pro-compare th,.pro-compare td{display:block;padding:2px 0;border:0}
+  .pro-compare tbody th{font-size:1rem;margin-bottom:4px}
+  .pro-compare td::before{content:attr(data-label) ": ";font-weight:700;color:var(--color-text-muted)}
 }
