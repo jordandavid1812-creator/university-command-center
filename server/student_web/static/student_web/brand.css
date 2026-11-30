@@ -126,17 +126,19 @@ h3{font-weight:700}
 
 /* Top utility bar: greeting, notes search, display switch. */
 .topbar{gap:var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--hero-line)}
-.topbar-greeting{flex:1 1 auto;min-width:0;margin:0;display:grid;line-height:1.3}
+.topbar-greeting{flex:1 1 auto;min-width:0;margin:0;display:grid;line-height:1.3;overflow:hidden}
 .topbar-greeting .topbar-label{font-size:.75rem}
-.topbar-greeting strong{font-size:1.0625rem;font-weight:750;overflow-wrap:anywhere}
+.topbar-greeting strong{font-size:1.0625rem;font-weight:750;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .topbar-search{position:relative;flex:0 1 18rem;min-width:10rem}
 .topbar-search .tool-icon{position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--color-text-muted);pointer-events:none}
 .topbar-search input{width:100%;min-height:42px;padding:8px 14px 8px 40px;border:1px solid var(--color-border-control);border-radius:var(--radius-pill);
   background:var(--color-surface);color:var(--color-text);font:inherit;font-size:.875rem}
 .topbar-search input::placeholder{color:var(--color-text-muted);opacity:1}
-.theme-switch{flex:none;margin:0}
+/* The display switch sits above everything else in the bar and clips its own contents, so no text can
+   spill under it or catch its clicks. */
+.theme-switch{flex:none;position:relative;z-index:2;margin:0}
 .theme-switch>div{display:flex;gap:2px;padding:3px;border-radius:var(--radius-pill);background:var(--color-surface-raised);border:1px solid var(--glass-line)}
-.theme-switch button{display:grid;place-items:center;width:38px;height:36px;border:0;border-radius:var(--radius-pill);background:none;color:var(--color-text-muted);cursor:pointer}
+.theme-switch button{display:grid;place-items:center;width:38px;height:36px;overflow:hidden;border:0;border-radius:var(--radius-pill);background:none;color:var(--color-text-muted);cursor:pointer}
 .theme-switch button:hover{color:var(--color-text);background:var(--color-surface)}
 .theme-switch button[aria-pressed=true]{background:var(--color-primary);color:var(--color-on-primary)}
 .theme-switch .tool-icon{width:18px;height:18px}

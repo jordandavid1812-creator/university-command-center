@@ -983,16 +983,21 @@ def display_preference(request, identity):
     if not form.is_valid():
         return error_page(request, 'Check your request', 'Choose System, Light or Dark and try again.', 400)
     theme = form.cleaned_data['theme']
+    # theme.js has already changed the page and only needs the cookie saved: an empty 204, no message.
+    fetched = request.headers.get('X-UCC-Fetch') == '1'
     # The top-bar switch sends ?next=<this page>; only a path on this site is followed.
     target = request.GET.get('next', '')
-    if target.startswith('/') and url_has_allowed_host_and_scheme(
+    if fetched:
+        response = HttpResponse(status=204)
+    elif target.startswith('/') and url_has_allowed_host_and_scheme(
             target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         response = redirect(target)
     else:
         response = redirect('student_web:settings')
     response.set_cookie(DISPLAY_COOKIE, theme, max_age=365 * 24 * 60 * 60, httponly=True, samesite='Lax',
                         secure=django_settings.SESSION_COOKIE_SECURE)
-    messages.success(request, 'Display set to ' + dict(form.fields['theme'].choices)[theme].split(' (')[0] + '.')
+    if not fetched:
+        messages.success(request, 'Display set to ' + dict(form.fields['theme'].choices)[theme].split(' (')[0] + '.')
     return response
 
 
