@@ -1043,8 +1043,11 @@ buttons work as before. Test: `tools/test_busy_dots_browser.py`.
 
 `/pro/` (owner's choice) explains the planned UniCommand Pro plan: one payment per semester (₦3,500,
 about 4 months; the first 100 students on the waitlist get their first semester for ₦2,500), with no
-automatic renewal. Pro only adds more of what costs money to run (AI requests, storage, email reminders,
-a premium result slip, early access); everything that is free stays free.
+automatic renewal. Planned Pro features (owner's choice): a CBT exam simulator (timed 30/50/100-question
+mock exams), theory questions with marking guides, whole-course exams from several files, long notes
+(about 100 pages), deep-thinking accuracy with every answer double-checked, detailed study notes, past-
+question practice, a weak-topic report and 50 AI requests a day. Accuracy checks apply to every quiz;
+everything that is free stays free.
 
 A signed-in student joins or leaves the waitlist with one plain form post (works without JavaScript).
 Only who joined and when is stored (`academics_prowaitlist`, one row per student, forced RLS, no runtime

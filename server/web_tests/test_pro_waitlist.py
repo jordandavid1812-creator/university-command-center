@@ -54,7 +54,8 @@ class ProWaitlistPageTests(WebsiteCase):
     def test_the_page_shows_the_price_and_that_free_stays_free(self):
         page = self.client_a.get(PAGE)
         for text in ('UniCommand Pro', '₦3,500', '₦2,500', 'first 100 students', 'Nothing is charged again',
-                     'Join the waitlist', "doesn't commit you to buy", 'Always free', '10 a day', '50 a day'):
+                     'Join the waitlist', "doesn't commit you to buy", 'Always free', '10 a day', '50 a day',
+                     'CBT exam simulator', 'marking guides', 'Deep-thinking mode'):
             self.assertContains(page, text)
         self.assertIn('no-store', page['Cache-Control'])
         self.assertContains(self.client_a.get(reverse('student_web:profile')), PAGE)

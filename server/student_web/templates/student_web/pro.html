@@ -3,7 +3,7 @@
 {% block title %}UniCommand Pro · UniCommand{% endblock %}
 {% block extra_styles %}<link rel="stylesheet" href="{% static 'student_web/pro.css' %}">{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">Coming soon</p><h1>UniCommand Pro</h1><p>More room and more AI help for students who want it. Everything you use today stays free.</p></div></div>
+<div class="page-heading"><div><p class="eyebrow">Coming soon</p><h1>UniCommand Pro</h1><p>Built for exam season: CBT mock exams, theory questions with marking guides, and AI that reads your whole course. Everything you use today stays free.</p></div></div>
 
 <section class="panel pro-offer" aria-labelledby="pro-price-heading">
   <div class="pro-price">
@@ -29,16 +29,21 @@
 
 <section class="panel" aria-labelledby="pro-compare-heading">
   <h2 id="pro-compare-heading">What Pro adds</h2>
+  <p class="muted">We are improving accuracy for every quiz, free or Pro. Pro adds the deepest checking and the exam tools below.</p>
   <table class="pro-compare">
     <caption class="sr-only">Free plan and planned Pro plan</caption>
     <colgroup><col class="pro-feature"><col><col></colgroup>
     <thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Pro</th></tr></thead>
     <tbody>
-      <tr><th scope="row">AI study requests</th><td>{{ free_ai }} a day</td><td><strong>50 a day</strong></td></tr>
-      <tr><th scope="row">Study file storage</th><td>50 files, 200&nbsp;MB</td><td><strong>300 files, 1&nbsp;GB</strong></td></tr>
-      <tr><th scope="row">Deadline reminders</th><td>On the website</td><td><strong>Also by email</strong></td></tr>
-      <tr><th scope="row">Result slip to share</th><td>Standard</td><td><strong>Premium design</strong></td></tr>
-      <tr><th scope="row">New features</th><td>When ready</td><td><strong>Early access</strong></td></tr>
+      <tr><th scope="row">CBT exam simulator</th><td data-label="Free">Quizzes up to 20 questions</td><td data-label="Pro"><strong>Timed mock exams of 30, 50 or 100 questions</strong></td></tr>
+      <tr><th scope="row">Theory questions</th><td data-label="Free">Not included</td><td data-label="Pro"><strong>With model answers and marking guides</strong></td></tr>
+      <tr><th scope="row">Whole-course exams</th><td data-label="Free">One file at a time</td><td data-label="Pro"><strong>One exam from several files of a course</strong></td></tr>
+      <tr><th scope="row">Long notes and textbooks</th><td data-label="Free">About 25 pages per file</td><td data-label="Pro"><strong>About 100 pages per file</strong></td></tr>
+      <tr><th scope="row">Accuracy</th><td data-label="Free">Fast mode</td><td data-label="Pro"><strong>Deep-thinking mode, with every answer double-checked</strong></td></tr>
+      <tr><th scope="row">Study notes</th><td data-label="Free">Short summary</td><td data-label="Pro"><strong>Detailed notes, key terms and likely exam questions</strong></td></tr>
+      <tr><th scope="row">Past questions</th><td data-label="Free">Not included</td><td data-label="Pro"><strong>Practice questions from your past papers</strong></td></tr>
+      <tr><th scope="row">Weak topics</th><td data-label="Free">Mistake bank</td><td data-label="Pro"><strong>A report of the topics you keep missing</strong></td></tr>
+      <tr><th scope="row">AI study requests</th><td data-label="Free">{{ free_ai }} a day</td><td data-label="Pro"><strong>50 a day</strong></td></tr>
     </tbody>
   </table>
   <p class="muted">Always free: GPA and CGPA, your class, the target planner and what-if, courses, assignments, timetable, study planner, quizzes, flashcards and the mistake bank. Pro plans may change before launch.</p>
