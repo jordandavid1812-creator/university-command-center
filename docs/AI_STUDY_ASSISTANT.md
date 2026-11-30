@@ -565,3 +565,14 @@ which saved quiz and which question number (`academics.services.Mistakes`, at mo
 student's own saved quizzes. No AI request is made and nothing is counted. Mistakes are removed one
 by one, all at once (with a confirm box), with their quiz, or with the account, and are included in
 "Download my data" as `quiz_mistakes`. Styles live in `ai_choices.css`.
+
+## Accuracy for every student
+
+Quizzes made with chosen options (every quiz the website makes) carry extra accuracy rules in the prompt
+(`ai_providers.QUIZ_QUALITY`): answerable from the material alone, exactly one correct option, three
+believable but clearly wrong options, no "all/none of the above", no repeats, reasons in the material's own
+words. Before saving, each question's four options are shuffled with `secrets.SystemRandom`
+(`ai_providers.shuffle_options`), moving "correct" with its option, because AI models tend to put the right
+answer in the same place. A quiz without options keeps the original prompt and order. Summaries and
+flashcards are told to use only the material and keep its terms. Pro's deep-thinking mode and second
+checking pass are planned separately.

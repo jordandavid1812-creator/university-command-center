@@ -218,7 +218,12 @@ def send(request, identity, identifier):
     except Exception:  # an unexpected client error: never retried, counted as a network failure
         _close_failed(request, identity, ledger.pk, 'network')
         return redirect('student_web:ai-request', ledger.pk)
-    # 4. Save in a new short transaction, only while the request is still in progress.
+    # 4. Save in a new short transaction, only while the request is still in progress. A quiz with chosen
+    # options (every quiz the website makes) has its answer options shuffled first, so the right answer is
+    # not usually in the same place (AI models tend to favour one position). A quiz without options keeps
+    # its original behaviour unchanged.
+    if data['tool'] == 'quiz' and data['options']:
+        result = ai_providers.shuffle_options(result)
     try:
         services.ai.succeed(identity, ledger.pk, material_id=material.pk, result=result, question=data['question'],
                             shape_version=ai_providers.SHAPE_VERSION)
