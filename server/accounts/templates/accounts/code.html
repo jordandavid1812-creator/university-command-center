@@ -9,7 +9,7 @@
     <p class="muted">Each code works for 5 minutes and allows 5 tries. A new code replaces the old one.</p>
     <p class="muted">Not there? Check your Spam or Promotions folder for an email from UniCommand, and mark it &ldquo;Not spam&rdquo;.</p>
   </header>
-  <form method="post" action="{% url 'accounts:verify-code' %}" class="stacked-form auth-form">
+  <form method="post" action="{% url 'accounts:verify-code' %}{% if then %}?then={{ then|urlencode }}{% endif %}" class="stacked-form auth-form">
     {% csrf_token %}
     {% if website_enabled %}
       {% include 'student_web/components/form_fields.html' %}
@@ -22,7 +22,7 @@
     <button class="button secondary" type="submit" name="action" value="resend">Didn&rsquo;t get it? Send me a new code</button>
   </form>
   <nav class="auth-secondary" aria-label="Account options">
-    <a class="button secondary" href="{% url 'accounts:login' %}">Back to login</a>
+    <a class="button secondary" href="{% url 'accounts:login' %}{% if then %}?then={{ then|urlencode }}{% endif %}">Back to login</a>
   </nav>
 </section>
 {% endblock %}

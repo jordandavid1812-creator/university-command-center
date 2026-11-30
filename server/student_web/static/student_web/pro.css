@@ -1,0 +1,23 @@
+/* UniCommand Pro waitlist page (owner's choice). */
+.pro-offer{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:center}
+.pro-price h2{margin-top:0}
+.pro-amount{margin:6px 0 10px;font-size:1.05rem;color:var(--color-text-muted)}
+.pro-amount strong{display:inline-block;font-size:2.6rem;line-height:1;letter-spacing:-.03em;color:var(--color-text);font-variant-numeric:tabular-nums;margin-right:6px}
+.pro-founding{padding:12px 14px;border-radius:var(--radius-control,10px);background:var(--color-warning-bg);color:var(--color-warning-text)}
+.pro-join{display:grid;gap:12px;justify-items:start;padding:20px;border:1px solid var(--color-border-subtle);border-radius:var(--radius-control,10px);background:var(--color-surface-raised)}
+.pro-join .button{min-width:220px;justify-content:center}
+.pro-status{margin:0}
+/* A small three-column table: it fits any phone, so it skips the site's 640px table minimum. */
+.main-content .panel table.pro-compare{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.pro-compare col.pro-feature{width:40%}
+.pro-compare th[scope=row]{min-width:0}
+.pro-compare th,.pro-compare td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--color-border-subtle);vertical-align:top}
+.pro-compare thead th{font-size:var(--type-meta,.85rem);color:var(--color-text-muted);font-weight:700}
+.pro-compare tbody th{font-weight:700}
+.pro-compare tr:last-child>*{border-bottom:0}
+@media(max-width:640px){
+  .pro-offer{grid-template-columns:minmax(0,1fr)}
+  .pro-join{justify-items:stretch}
+  .pro-join form,.pro-join .button{width:100%}
+  .pro-compare th,.pro-compare td{padding:10px 6px;font-size:.9rem}
+}

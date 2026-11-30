@@ -520,6 +520,13 @@ class DailyTask(Timestamped):
         indexes = [models.Index(fields=["owner", "day"], name="dailytask_owner_day")]
 
 
+class ProWaitlist(Timestamped):
+    """UniCommand Pro waitlist (owner's choice): a student who tapped "Join the waitlist" on the Pro
+    page. Only who joined and when; the website adds and removes the row, never edits it. The owner
+    counts the rows (and emails these students when Pro opens) from the database dashboard."""
+    owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="pro_waitlist")
+
+
 class AiSiteUsage(models.Model):
     """Launch step E: how many AI requests the whole site reserved on one day (Lagos time).
     One row per day and no student data. Row-level security lets only a signed student

@@ -29,6 +29,7 @@ BACKUP_TABLES = (
     'academics_studentprofile', 'academics_studyairequest', 'academics_studyairesult',
     'academics_classsession', 'academics_studyplan', 'academics_studytopic',
     'academics_aisiteusage', 'academics_quizmistake', 'academics_dailytask', 'academics_profilephoto',
+    'academics_prowaitlist',
 )
 AGE_HEADER = b'age-encryption.org/v1'
 RECIPIENT = re.compile(r'age1[02-9ac-hj-np-z]{58}')
