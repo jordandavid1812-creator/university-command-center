@@ -27,14 +27,15 @@
 /* Study streak */
 .study-streak{min-width:0;display:grid;gap:var(--space-3)}
 .streak-head{display:flex;align-items:center;gap:var(--space-3)}
-.streak-head>div{flex:1}
+.streak-head>div{flex:1;min-width:0}
 .streak-flame{font-size:2.2rem;line-height:1}
 .streak-best{display:grid;justify-items:center;margin:0;padding:.4rem .8rem;border-radius:var(--radius);background:var(--color-active-bg);color:var(--color-active-text);font-size:var(--type-meta)}
 .streak-best strong{font-size:1.4rem}
 .streak-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-2);margin:0;padding:0;list-style:none}
 .streak-week li{display:grid;justify-items:center;gap:4px;font-size:var(--type-meta);color:var(--color-text-muted)}
-.streak-dot{display:grid;place-items:center;width:2.1rem;height:2.1rem;border-radius:50%;border:2px dashed var(--color-border-control);font-weight:700}
+.streak-dot{display:grid;place-items:center;width:min(2.1rem,100%);aspect-ratio:1;border-radius:50%;border:2px dashed var(--color-border-control);font-weight:700}
 .streak-week .is-active .streak-dot{border:0;background:var(--color-primary);color:var(--color-on-primary);animation:start-in .4s ease-out both}
 .streak-week .is-today .streak-day{font-weight:700;color:var(--color-text)}
 .streak-how{font-size:var(--type-meta)}
+@media (max-width:359px){.streak-week{column-gap:var(--space-1)}}
 @media (prefers-reduced-motion:reduce){.streak-week .is-active .streak-dot{animation:none}}
