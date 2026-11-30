@@ -252,3 +252,18 @@ main.main-content .panel{padding:var(--card-pad);border-radius:var(--radius-card
 .pw-icon{width:20px;height:20px;background:currentColor;-webkit-mask:url(icons/eye.svg) center/contain no-repeat;mask:url(icons/eye.svg) center/contain no-repeat}
 .pw-toggle.is-shown .pw-icon{-webkit-mask-image:url(icons/eye-off.svg);mask-image:url(icons/eye-off.svg)}
 @media (forced-colors:active){.pw-icon{background:ButtonText}}
+/* Dancing dots (owner's choice; busy.ts and the AI pages): three dots that bounce while something is
+   being sent, in the colour of the text around them. Still when motion is reduced. */
+.busy-dots{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:1em;vertical-align:middle}
+.busy-dots i{width:7px;height:7px;border-radius:50%;background:currentColor}
+@media (prefers-reduced-motion:no-preference){
+  .busy-dots i{animation:busy-dot 1s ease-in-out infinite}
+  .busy-dots i:nth-child(2){animation-delay:.15s}
+  .busy-dots i:nth-child(3){animation-delay:.3s}
+}
+@keyframes busy-dot{0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-6px);opacity:1}}
+/* A pressed button keeps its size and colour; its "Working…" text is hidden behind the dots. */
+.is-busy{position:relative;-webkit-text-fill-color:transparent;cursor:progress}
+.button.is-busy:disabled,button.is-busy:disabled{opacity:1}
+.is-busy>.busy-dots{position:absolute;inset:0;margin:auto;height:100%;-webkit-text-fill-color:initial}
+@media (forced-colors:active){.busy-dots i{background:ButtonText}.is-busy{-webkit-text-fill-color:initial}}
